@@ -5,6 +5,7 @@ try:
 except importlib.metadata.PackageNotFoundError:
     __version__ = "unknown"
 
+from .spectrum_websocket import SpectrumWebSocketBroadcaster
 from .waterfall import Waterfall, WaterfallWithToolbar
 
-__all__ = ["Waterfall", "WaterfallWithToolbar"]
+__all__ = ["SpectrumWebSocketBroadcaster", "Waterfall", "WaterfallWithToolbar"]

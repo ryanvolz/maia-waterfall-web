@@ -3,10 +3,9 @@ import logging
 import os
 
 import numpy as np
-from fastapi import WebSocket, WebSocketDisconnect
 from nicegui import app, background_tasks, binding, native, ui
 
-from maia_waterfall_nicegui import WaterfallWithToolbar
+from maia_waterfall_nicegui import SpectrumWebSocketBroadcaster, WaterfallWithToolbar
 
 logger = logging.getLogger("maia_waterfall_nicegui.app")
 logger.setLevel(os.environ.get("NICEGUI_MAIA_WATERFALL_LOG_LEVEL", "INFO"))
@@ -18,40 +17,8 @@ logger.addHandler(_console_handler)
 # Rate at which spectra are produced, which the waterfall also needs to be told
 SPECTRUM_RATE_HZ = 10
 
-# Spectrum WebSocket connections from all waterfalls (browser tabs)
-spectrum_websockets: set[WebSocket] = set()
-
-
-@app.websocket("/spectrum_broadcast")
-async def spectrum_broadcast(websocket: WebSocket) -> None:
-    """Send spectra from the app to a waterfall that connects to this endpoint"""
-    await websocket.accept()
-    spectrum_websockets.add(websocket)
-    logger.debug(f"Spectrum WebSocket connected: {websocket.client}")
-    try:
-        # Nothing is expected from the client, but we have to receive to notice
-        # when it disconnects
-        while (await websocket.receive())["type"] != "websocket.disconnect":
-            pass
-    except WebSocketDisconnect:
-        pass
-    finally:
-        spectrum_websockets.discard(websocket)
-        logger.debug(f"Spectrum WebSocket disconnected: {websocket.client}")
-
-
-async def broadcast_spectrum(spectrum: np.ndarray) -> None:
-    """Send a linear power spectrum to all connected waterfalls"""
-    data = spectrum.astype("<f4").tobytes()
-    websockets = list(spectrum_websockets)
-    results = await asyncio.gather(
-        *(websocket.send_bytes(data) for websocket in websockets),
-        return_exceptions=True,
-    )
-    for websocket, result in zip(websockets, results):
-        if isinstance(result, Exception):
-            # The client disconnected, and the endpoint will clean up after it
-            logger.debug(f"Failed to send spectrum to {websocket.client}: {result!r}")
+spectra = SpectrumWebSocketBroadcaster()
+app.websocket("/spectra")(spectra.handle_websocket)
 
 
 class SpectrumPlayer:
@@ -79,8 +46,8 @@ class SpectrumPlayer:
                 deadline = loop.time()
                 delay = 0
             await asyncio.sleep(max(delay, 0))
-            if self.playing and spectrum_websockets:
-                await broadcast_spectrum(rng.normal(scale=1e-1, size=2048) ** 2)
+            if self.playing and spectra.has_connections:
+                await spectra.broadcast(rng.normal(scale=1e-1, size=2048) ** 2)
 
 
 player = SpectrumPlayer()
@@ -103,7 +70,7 @@ def root() -> None:
     waterfall_kwargs["spectrum_url"] = str(
         ui.context.client.request.url.replace(
             scheme="wss" if ui.context.client.request.url.scheme == "https" else "ws",
-            path="/spectrum_broadcast",
+            path="/spectra",
             query="",
             fragment="",
         )
