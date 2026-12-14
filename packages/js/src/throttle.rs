@@ -10,7 +10,9 @@
 //! released immediately, but it is timestamped with the time of its slot so
 //! that the waterfall's smooth scrolling treats it as if it had been on time.
 //! If it is too late for that, which is more than a set fraction of a period
-//! after its slot, the grid is anchored again at its release time. There is no
+//! after its slot, the grid is anchored again at its release time. Pausing holds
+//! the queue until display resumes, when the backlog is released immediately;
+//! subsequent spectra are displayed live on a newly anchored grid. There is no
 //! pre-filling and no added delay for spectra that are on time or late.
 
 use maia_wasm::waterfall::Waterfall;
@@ -196,6 +198,8 @@ struct Inner {
     capacity: usize,
     /// Spacing of the grid, or `None` for no throttling
     period_ms: Cell<Option<f64>>,
+    /// Whether queued spectra are held instead of displayed
+    paused: Cell<bool>,
     cadence: RefCell<Cadence>,
     /// Measures the rate that spectra arrive at, to warn when it is not the
     /// update rate
@@ -235,6 +239,7 @@ impl Throttle {
                 queue: RefCell::new(VecDeque::new()),
                 capacity: capacity.max(1),
                 period_ms: Cell::new(None),
+                paused: Cell::new(false),
                 cadence: RefCell::new(Cadence::new(reanchor_fraction)),
                 monitor: RefCell::new(RateMonitor::new()),
                 rate_warned: Cell::new(false),
@@ -279,6 +284,28 @@ impl Throttle {
         self.inner.pump();
     }
 
+    /// Sets whether queued spectra are held instead of displayed.
+    pub fn set_paused(&self, paused: bool) {
+        if self.inner.paused.replace(paused) == paused {
+            return;
+        }
+        if paused {
+            if let Some(id) = self.inner.frame_id.take() {
+                let _ = self.inner.window.cancel_animation_frame(id);
+            }
+        } else {
+            // Catch up the display immediately, then anchor future releases to
+            // the next arriving spectrum instead of pacing out the old backlog.
+            self.inner.cadence.borrow_mut().reset();
+            self.inner.flush();
+        }
+    }
+
+    /// Whether queued spectra are held instead of displayed.
+    pub fn paused(&self) -> bool {
+        self.inner.paused.get()
+    }
+
     /// Returns the number of spectra waiting in the queue.
     pub fn queued(&self) -> usize {
         self.inner.queue.borrow().len()
@@ -320,6 +347,9 @@ impl Inner {
 
     /// Releases every spectrum that is due and schedules a frame for the rest.
     fn pump(&self) {
+        if self.paused.get() {
+            return;
+        }
         let Some(period) = self.period_ms.get() else {
             self.flush();
             return;

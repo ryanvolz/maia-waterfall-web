@@ -21,6 +21,7 @@ const props = defineProps({
     colormap: String,
     maxDb: Number,
     minDb: Number,
+    paused: Boolean,
     sampleRateHz: Number,
     spectrumRateHz: [Number, null],
     spectrumVisible: Boolean,
@@ -36,6 +37,7 @@ const emit = defineEmits([
     "update:colormap",
     "update:max-db",
     "update:min-db",
+    "update:paused",
     "update:num-freq-samples",
     "update:num-subchannels",
     "update:num-time-samples",
@@ -54,6 +56,7 @@ const centerFreqHz = $q.sessionStorage.useStorage("centerFreqHz", { default: () 
 const colormap = $q.sessionStorage.useStorage("colormap", { default: () => props.colormap ?? "turbo" });
 const maxDb = $q.sessionStorage.useStorage("maxDb", { default: () => props.maxDb ?? 3 });
 const minDb = $q.sessionStorage.useStorage("minDb", { default: () => props.minDb ?? -40 });
+const paused = $q.sessionStorage.useStorage("paused", { default: () => props.paused ?? false });
 const numFreqSamples = $q.sessionStorage.useStorage("numFreqSamples", { default: () => props.numFreqSamples });
 const numTimeSamples = $q.sessionStorage.useStorage("numTimeSamples", { default: () => props.numTimeSamples });
 const sampleRateHz = $q.sessionStorage.useStorage("sampleRateHz", { default: () => props.sampleRateHz ?? 10e6 });
@@ -69,6 +72,7 @@ watch(() => props.centerFreqHz, (newVal) => centerFreqHz.value = newVal);
 watch(() => props.colormap, (newVal) => colormap.value = newVal);
 watch(() => props.maxDb, (newVal) => maxDb.value = newVal);
 watch(() => props.minDb, (newVal) => minDb.value = newVal);
+watch(() => props.paused, (newVal) => paused.value = newVal);
 watch(() => props.numFreqSamples, (newVal) => numFreqSamples.value = newVal);
 watch(() => props.numTimeSamples, (newVal) => numTimeSamples.value = newVal);
 watch(() => props.sampleRateHz, (newVal) => sampleRateHz.value = newVal);
@@ -93,6 +97,9 @@ if (maxDb.value !== props.maxDb) {
 }
 if (minDb.value !== props.minDb) {
     emit("update:min-db", minDb.value);
+}
+if (paused.value !== (props.paused ?? false)) {
+    emit("update:paused", paused.value);
 }
 if (numFreqSamples.value !== props.numFreqSamples) {
     emit("update:num-freq-samples", numFreqSamples.value);
@@ -141,6 +148,7 @@ const update_from_local_refs = () => {
         waterfall.value.subchannel_idx = subchannelIdx.value;
         waterfall.value.waterfall_max_db = maxDb.value;
         waterfall.value.waterfall_min_db = minDb.value;
+        waterfall.value.paused = paused.value;
         waterfall.value.waterfall_update_rate_hz = spectrumRateHz.value;
         waterfall.value.waterfall_visible = waterfallVisible.value;
         waterfall.value.set_freq_samprate(centerFreqHz.value, sampleRateHz.value);
@@ -214,6 +222,7 @@ defineExpose({ put_spectrum, spectrumConnected, waterfall, autoscale_colormap })
             @CenterFreqHz="$emit('update:center-freq-hz', $event.detail)"
             @Colormap="$emit('update:colormap', $event.detail)" @MaxDb="$emit('update:max-db', $event.detail)"
             @MinDb="$emit('update:min-db', $event.detail)"
+            @Paused="$emit('update:paused', $event.detail)"
             @Notification="handle_notification"
             @NumSubchannels="$emit('update:num-subchannels', $event.detail)"
             @SampleRateHz="$emit('update:sample-rate-hz', $event.detail)" @SpectrumConnected="handle_connected"

@@ -220,9 +220,9 @@ impl WaterfallJsAPI {
     /// Adds a spectrum to the waterfall.
     ///
     /// The spectrum is resampled to the number of frequency samples of the
-    /// waterfall and averaged with the previous spectra, and it is then
-    /// displayed at the rate `waterfall_update_rate_hz`. Spectra received by
-    /// the listener of `spectrum_url` are added in the same way.
+    /// waterfall and averaged with the previous spectra, then queued for display
+    /// at the rate `waterfall_update_rate_hz` unless the waterfall is paused.
+    /// Spectra received by the listener of `spectrum_url` are added in the same way.
     #[wasm_bindgen]
     pub fn put_waterfall_spectrum(
         &self,
@@ -243,11 +243,25 @@ impl WaterfallJsAPI {
 
     /// Number of spectra that are waiting to be released to the waterfall.
     ///
-    /// Spectra are released at the rate `waterfall_update_rate_hz`. Without
-    /// an update rate they are not held.
+    /// Spectra are released at the rate `waterfall_update_rate_hz`. Without an
+    /// update rate they are not held unless the waterfall is paused.
     #[wasm_bindgen(getter)]
     pub fn queued_spectra(&self) -> usize {
         self.inner.throttle.queued()
+    }
+
+    /// Whether spectra are queued without being displayed.
+    #[wasm_bindgen(getter)]
+    pub fn paused(&self) -> bool {
+        self.inner.throttle.paused()
+    }
+    #[wasm_bindgen(setter)]
+    pub fn set_paused(&self, value: bool) -> Result<(), JsValue> {
+        if self.inner.throttle.paused() != value {
+            self.inner.throttle.set_paused(value);
+            self.inner.dispatch_event("Paused", value)?;
+        }
+        Ok(())
     }
 
     #[wasm_bindgen(getter)]

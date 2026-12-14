@@ -82,23 +82,9 @@ class SpectrumPlayer:
             if self.playing and spectrum_websockets:
                 await broadcast_spectrum(rng.normal(scale=1e-1, size=2048) ** 2)
 
-    def toggle(self) -> None:
-        self.playing = not self.playing
-
 
 player = SpectrumPlayer()
 app.on_startup(lambda: background_tasks.create(player.run(), name="spectrum_player"))
-
-
-class PlayWaterfallButton(ui.button):
-    """Button to play/pause the spectra that are sent to all Waterfall elements"""
-
-    def __init__(self, *args, **kwargs) -> None:
-        super().__init__(*args, icon="pause", **kwargs)
-        self.on("click", player.toggle)
-        self.bind_icon_from(
-            player, "playing", backward=lambda p: "pause" if p else "play_arrow"
-        )
 
 
 @ui.page("/")
@@ -125,7 +111,13 @@ def root() -> None:
     with WaterfallWithToolbar(**waterfall_kwargs).bind_all_to(
         app.storage.user["waterfall"]
     ) as waterfall:
-        PlayWaterfallButton().classes("self-center").props("dense round")
+        waterfall.bind_attr(
+            "paused",
+            player,
+            "playing",
+            forward=lambda paused: not paused,
+            backward=lambda playing: not playing,
+        )
     waterfall.spectrum_rate_hz = SPECTRUM_RATE_HZ
     waterfall.sample_rate_hz = 10e6
     waterfall.center_freq_hz = 0

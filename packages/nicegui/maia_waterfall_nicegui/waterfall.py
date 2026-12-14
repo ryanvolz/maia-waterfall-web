@@ -160,6 +160,7 @@ class WaterfallArgs(BindablePropsBase):
     colormap: str = "turbo"
     max_db: float = 3.0
     min_db: float = -40
+    paused: bool = False
     num_freq_samples: int = 4096
     num_time_samples: int = 512
     sample_rate_hz: float = 10e6

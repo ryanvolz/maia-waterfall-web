@@ -12,6 +12,7 @@ const centerFreqHz = defineModel("centerFreqHz", { type: Number });
 const colormap = defineModel("colormap", { type: String });
 const maxDb = defineModel("maxDb", { type: Number });
 const minDb = defineModel("minDb", { type: Number });
+const paused = defineModel("paused", { type: Boolean, default: false });
 const numFreqSamples = defineModel("numFreqSamples", { type: Number, required: true });
 // numSubchannels should not be set by the parent as a prop, just a convenience to define local ref and emit
 const numSubchannels = defineModel("numSubchannels", { type: Number, default: 1 });
@@ -163,6 +164,7 @@ defineExpose({ autoscale_colormap, put_spectrum });
             <Waterfall ref="waterfall" :key="waterfallRefreshCounter" class="fit col"
                 v-model:averaging-count="averagingCount" v-model:center-freq-hz="centerFreqHz"
                 v-model:colormap="colormap" v-model:max-db="maxDb" v-model:min-db="minDb"
+v-model:paused="paused"
                 v-model:num-freq-samples="numFreqSamples" v-model:num-subchannels="numSubchannels"
                 v-model:num-time-samples="numTimeSamples"
                 v-model:sample-rate-hz="sampleRateHz" v-model:spectrum-connected="spectrumConnected"
@@ -194,6 +196,9 @@ aria-label="Toggle spectrum URL entry"
                 <q-input class="col-auto q-mr-sm" style="width: 4em" v-model.number.lazy="subchannelIdx" type="number"
                     label="Subchannel" :min="0" :max="numSubchannels - 1" stack-label dense borderless
                     v-show="numSubchannels != 1" />
+                <q-checkbox class="col-auto self-center no-margin" v-model="paused" dense color="primary" size="xl"
+                    :true-value="false" :false-value="true" checked-icon="pause" unchecked-icon="play_arrow"
+                    aria-label="Pause or resume waterfall display" title="Pause or resume waterfall display" />
                 <q-checkbox class="col-auto self-center no-margin" v-model="waterfallVisible" dense size="xl"
                     checked-icon="water" unchecked-icon="water" aria-label="Toggle waterfall visibility"
                     title="Toggle waterfall visibility" />
