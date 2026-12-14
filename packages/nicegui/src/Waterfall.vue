@@ -170,6 +170,10 @@ function put_spectrum(args) {
     waterfall.value.put_waterfall_spectrum?.(spec);
 }
 
+function autoscale_colormap() {
+    waterfall.value?.autoscale_colormap?.();
+}
+
 function handle_canvas_resize() {
     waterfall.value.resize_canvas?.();
 }
@@ -200,7 +204,7 @@ function handle_notification(event) {
     });
 }
 
-defineExpose({ put_spectrum, spectrumConnected, waterfall });
+defineExpose({ put_spectrum, spectrumConnected, waterfall, autoscale_colormap });
 </script>
 
 <template>

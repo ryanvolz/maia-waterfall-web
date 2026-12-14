@@ -146,10 +146,14 @@ function onSpectrumUrlInputEnter() {
 }
 
 const put_spectrum = (args) => {
-    return waterfallRef.value.put_spectrum(args);
+    return waterfallRef.value?.put_spectrum(args);
 }
 
-defineExpose({ put_spectrum });
+const autoscale_colormap = () => {
+    waterfallRef.value?.autoscale_colormap();
+}
+
+defineExpose({ autoscale_colormap, put_spectrum });
 </script>
 
 <template>
@@ -196,37 +200,41 @@ defineExpose({ put_spectrum });
                 <q-select class="col-auto self-center q-ml-sm" style="min-width: 7em" v-model="colormap"
                     :options="colormapOptions" label="Colormap" title="Colormap" emit-value map-options stack-label
                     dense options-dense borderless />
-                <q-field class="col self-center q-mx-xs" style="min-width: 18em; max-width: 40em"
+                <q-field class="col self-center q-mr-xs" style="min-width: 18em; max-width: 40em"
                     label="Colormap limits [dB]" title="Colormap limits [dB]"
                     stack-label borderless dense>
                     <template #before>
-                        <q-input class="col-auto q-ml-sm" v-model.number.lazy="minDb" type="number" label="Min"
+                        <q-input class="col-auto self-center q-ml-sm" v-model.number.lazy="minDb" type="number"
+                            label="Min"
                             :min="rangeMinDb" :max="maxDb" stack-label dense borderless />
                     </template>
                     <template #control>
-                        <q-range class="q-mt-sm" :model-value="{ min: minDb, max: maxDb }"
+                        <q-range class="self-center" :model-value="{ min: minDb, max: maxDb }"
                             @update:model-value="updateRangeDb" :min="rangeMinDb" :max="rangeMaxDb" :step="1" snap
                             :markers="10" drag-range dense />
                     </template>
                     <template #after>
-                        <q-input class="col-auto q-mr-sm" v-model.number.lazy="maxDb" type="number" label="Max"
+                        <q-input class="col-auto self-center" v-model.number.lazy="maxDb" type="number" label="Max"
                             :min="minDb" :max="rangeMaxDb" stack-label dense borderless />
+                        <q-btn class="col-auto self-center q-ml-none q-mr-xs" icon="contrast" color="primary" flat dense
+                            aria-label="Autoscale colormap limits" title="Autoscale colormap limits"
+                            @click="autoscale_colormap" />
                     </template>
                 </q-field>
-                <q-field class="col self-center q-mx-xs" style="min-width: 12em; max-width: 24em"
+                <q-field class="col self-center q-mr-xs" style="min-width: 12em; max-width: 24em"
                     label="Averaging count" title="Averaging count"
                     stack-label borderless dense>
                     <template #control>
-                        <q-slider class="q-mt-sm" v-model.number.lazy="averagingCountNonlinear" :min="1"
+                        <q-slider class="self-center" v-model.number.lazy="averagingCountNonlinear" :min="1"
                             :max="Math.pow(10000, 1 / 3)" :step="Math.pow(10000, 1 / 3) - Math.pow(10000 - 1, 1 / 3)"
                             :label-value="averagingCount" dense />
                     </template>
                     <template #after>
-                        <q-input class="col-auto q-mr-sm" v-model.number.lazy="averagingCount" type="number"
+                        <q-input class="col-auto self-center" v-model.number.lazy="averagingCount" type="number"
                             label="# spectra" :min="1" :max="10000" stack-label dense borderless />
                     </template>
                 </q-field>
-                <q-btn class="col-auto self-center" icon="settings" color="primary" flat round dense
+                <q-btn class="col-auto self-center" icon="settings" color="primary" flat dense
                     title="Configure waterfall" @click="openConfigDialog" />
                 <slot></slot>
                 <slot name="after"></slot>

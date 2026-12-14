@@ -163,6 +163,22 @@ impl WaterfallJsAPI {
         Ok(())
     }
 
+    /// Sets the colormap limits to the 5th and 95th percentiles of stored spectra,
+    /// rounding the minimum down and maximum up. Does nothing until at least one
+    /// usable spectrum has been received.
+    #[wasm_bindgen]
+    pub fn autoscale_colormap(&self) -> Result<(), JsValue> {
+        let (min_db, max_db) = {
+            let average = self.inner.averaged_spectrum.borrow();
+            (average.percentile_db(0.002), average.percentile_db(0.998))
+        };
+        if let (Some(min_db), Some(max_db)) = (min_db, max_db) {
+            self.set_waterfall_min_db(min_db.floor())?;
+            self.set_waterfall_max_db(max_db.ceil())?;
+        }
+        Ok(())
+    }
+
     #[wasm_bindgen(getter)]
     pub fn center_freq_hz(&self) -> f64 {
         self.inner.waterfall.borrow().get_freq_samprate().0
