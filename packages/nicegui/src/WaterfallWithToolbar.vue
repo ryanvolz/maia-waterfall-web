@@ -177,6 +177,7 @@ defineExpose({ autoscale_colormap, put_spectrum });
                 <slot name="before"></slot>
                 <q-btn class="col-auto self-center" :icon="spectrumConnected ? 'link' : 'link_off'"
                     :color="spectrumConnected ? 'primary' : undefined" flat dense
+aria-label="Toggle spectrum URL entry"
                     :title="(spectrumConnected ? `(Connected to ${spectrumUrl})\n` : '(Disconnected)\n') + 'Toggle spectrum URL entry'"
                     @click="spectrumUrlVisible = !spectrumUrlVisible" />
                 <datalist id="prior-spectrum-urls">
@@ -194,9 +195,11 @@ defineExpose({ autoscale_colormap, put_spectrum });
                     label="Subchannel" :min="0" :max="numSubchannels - 1" stack-label dense borderless
                     v-show="numSubchannels != 1" />
                 <q-checkbox class="col-auto self-center no-margin" v-model="waterfallVisible" dense size="xl"
-                    checked-icon="water" unchecked-icon="water" title="Toggle waterfall visibility" />
+                    checked-icon="water" unchecked-icon="water" aria-label="Toggle waterfall visibility"
+                    title="Toggle waterfall visibility" />
                 <q-checkbox class="col-auto self-center" v-model="spectrumVisible" :label="none" dense size="xl"
-                    checked-icon="show_chart" unchecked-icon="show_chart" title="Toggle spectrum visibility" />
+                    checked-icon="show_chart" unchecked-icon="show_chart" aria-label="Toggle spectrum visibility"
+                    title="Toggle spectrum visibility" />
                 <q-select class="col-auto self-center q-ml-sm" style="min-width: 7em" v-model="colormap"
                     :options="colormapOptions" label="Colormap" title="Colormap" emit-value map-options stack-label
                     dense options-dense borderless />
@@ -235,7 +238,7 @@ defineExpose({ autoscale_colormap, put_spectrum });
                     </template>
                 </q-field>
                 <q-btn class="col-auto self-center" icon="settings" color="primary" flat dense
-                    title="Configure waterfall" @click="openConfigDialog" />
+                    aria-label="Configure waterfall" title="Configure waterfall" @click="openConfigDialog" />
                 <slot></slot>
                 <slot name="after"></slot>
             </div>
