@@ -208,11 +208,14 @@ aria-label="Toggle spectrum URL entry"
                 <q-select class="col-auto self-center q-ml-sm" style="min-width: 7em" v-model="colormap"
                     :options="colormapOptions" label="Colormap" title="Colormap" emit-value map-options stack-label
                     dense options-dense borderless />
+                <q-btn class="col-auto self-center q-ml-none" icon="contrast" color="primary" flat dense
+                    aria-label="Autoscale colormap limits" title="Autoscale colormap limits"
+                    @click="autoscale_colormap" />
                 <q-field class="col self-center q-mr-xs" style="min-width: 18em; max-width: 40em"
                     label="Colormap limits [dB]" title="Colormap limits [dB]"
                     stack-label borderless dense>
                     <template #before>
-                        <q-input class="col-auto self-center q-ml-sm" v-model.number.lazy="minDb" type="number"
+                        <q-input class="col-auto self-center" v-model.number.lazy="minDb" type="number"
                             label="Min"
                             :min="rangeMinDb" :max="maxDb" stack-label dense borderless />
                     </template>
@@ -224,16 +227,13 @@ aria-label="Toggle spectrum URL entry"
                     <template #after>
                         <q-input class="col-auto self-center" v-model.number.lazy="maxDb" type="number" label="Max"
                             :min="minDb" :max="rangeMaxDb" stack-label dense borderless />
-                        <q-btn class="col-auto self-center q-ml-none q-mr-xs" icon="contrast" color="primary" flat dense
-                            aria-label="Autoscale colormap limits" title="Autoscale colormap limits"
-                            @click="autoscale_colormap" />
                     </template>
                 </q-field>
                 <q-field class="col self-center q-mr-xs" style="min-width: 12em; max-width: 24em"
                     label="Averaging count" title="Averaging count"
                     stack-label borderless dense>
                     <template #control>
-                        <q-slider class="self-center" v-model.number.lazy="averagingCountNonlinear" :min="1"
+                        <q-slider class="self-center q-ml-sm" v-model.number.lazy="averagingCountNonlinear" :min="1"
                             :max="Math.pow(10000, 1 / 3)" :step="Math.pow(10000, 1 / 3) - Math.pow(10000 - 1, 1 / 3)"
                             :label-value="averagingCount" dense />
                     </template>
