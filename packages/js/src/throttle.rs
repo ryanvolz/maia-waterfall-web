@@ -15,6 +15,7 @@
 //! subsequent spectra are displayed live on a newly anchored grid. There is no
 //! pre-filling and no added delay for spectra that are on time or late.
 
+use crate::percentile::percentile_db;
 use maia_wasm::waterfall::Waterfall;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -25,6 +26,9 @@ use wasm_bindgen::prelude::*;
 /// Default for how late a spectrum can be, as a fraction of the update period,
 /// before the grid is anchored again at the time of its release.
 pub const DEFAULT_REANCHOR_FRACTION: f64 = 0.25;
+
+/// Default number of recently released spectra retained for autoscaling.
+const DEFAULT_RELEASED_HISTORY_CAPACITY: usize = 10;
 
 /// Free-running time grid that decides when to release spectra.
 ///
@@ -188,12 +192,58 @@ pub struct Throttle {
 /// and a message.
 pub type Notifier = Box<dyn Fn(&str, &str)>;
 
+/// Bounded history of spectra that have been released to the waterfall.
+struct ReleasedHistory {
+    spectra: VecDeque<Vec<f32>>,
+    capacity: usize,
+}
+
+impl ReleasedHistory {
+    fn new(capacity: usize) -> Self {
+        Self {
+            spectra: VecDeque::new(),
+            capacity,
+        }
+    }
+
+    fn set_capacity(&mut self, capacity: usize) {
+        self.capacity = capacity;
+        while self.spectra.len() > capacity {
+            self.spectra.pop_front();
+        }
+    }
+
+    fn push(&mut self, spectrum: Vec<f32>) {
+        if self.capacity == 0 {
+            return;
+        }
+        if self.spectra.len() == self.capacity {
+            self.spectra.pop_front();
+        }
+        self.spectra.push_back(spectrum);
+    }
+
+    fn push_array(&mut self, spectrum: &js_sys::Float32Array) {
+        if self.capacity > 0 {
+            self.push(spectrum.to_vec());
+        }
+    }
+
+    fn percentile_db(&self, percentile_fraction: f32) -> Option<f32> {
+        percentile_db(
+            self.spectra.iter().flat_map(|spectrum| spectrum.iter().copied()),
+            percentile_fraction,
+        )
+    }
+}
+
 struct Inner {
     waterfall: Rc<RefCell<Waterfall>>,
     notify: Notifier,
     window: Rc<web_sys::Window>,
     performance: web_sys::Performance,
     queue: RefCell<VecDeque<js_sys::Float32Array>>,
+    released_history: RefCell<ReleasedHistory>,
     /// Number of spectra that the queue holds before dropping the oldest
     capacity: usize,
     /// Spacing of the grid, or `None` for no throttling
@@ -237,6 +287,9 @@ impl Throttle {
                 window,
                 performance,
                 queue: RefCell::new(VecDeque::new()),
+                released_history: RefCell::new(ReleasedHistory::new(
+                    DEFAULT_RELEASED_HISTORY_CAPACITY,
+                )),
                 capacity: capacity.max(1),
                 period_ms: Cell::new(None),
                 paused: Cell::new(false),
@@ -310,9 +363,39 @@ impl Throttle {
     pub fn queued(&self) -> usize {
         self.inner.queue.borrow().len()
     }
+
+    /// Returns the maximum number of released spectra retained for autoscaling.
+    pub fn autoscale_history_capacity(&self) -> usize {
+        self.inner.released_history.borrow().capacity
+    }
+
+    /// Sets the maximum number of released spectra retained for autoscaling.
+    /// A capacity of zero disables autoscaling history.
+    pub fn set_autoscale_history_capacity(&self, capacity: usize) {
+        self.inner
+            .released_history
+            .borrow_mut()
+            .set_capacity(capacity);
+    }
+
+    /// Returns a percentile of the recently released spectra in dB.
+    pub fn released_percentile_db(&self, percentile_fraction: f32) -> Option<f32> {
+        self.inner
+            .released_history
+            .borrow()
+            .percentile_db(percentile_fraction)
+    }
 }
 
 impl Inner {
+    /// Records a spectrum as displayed and submits it to the waterfall.
+    fn release_spectrum(&self, spectrum: &js_sys::Float32Array, timestamp: f64) {
+        self.released_history.borrow_mut().push_array(spectrum);
+        self.waterfall
+            .borrow_mut()
+            .put_waterfall_spectrum_at(spectrum, timestamp);
+    }
+
     /// Records a spectrum arriving and warns if spectra are not arriving at the
     /// update rate, since the display will not scroll smoothly then.
     ///
@@ -367,9 +450,7 @@ impl Inner {
             // safe against changes.
             let spectrum = self.queue.borrow_mut().pop_front();
             if let Some(spectrum) = spectrum {
-                self.waterfall
-                    .borrow_mut()
-                    .put_waterfall_spectrum_at(&spectrum, timestamp);
+                self.release_spectrum(&spectrum, timestamp);
             }
         }
         if !self.queue.borrow().is_empty() && self.frame_id.get().is_none() {
@@ -394,9 +475,7 @@ impl Inner {
             let Some(spectrum) = spectrum else {
                 break;
             };
-            self.waterfall
-                .borrow_mut()
-                .put_waterfall_spectrum_at(&spectrum, now);
+            self.release_spectrum(&spectrum, now);
         }
     }
 }
@@ -411,9 +490,40 @@ impl Drop for Inner {
 
 #[cfg(test)]
 mod tests {
-    use super::{Cadence, DEFAULT_REANCHOR_FRACTION, RateMonitor, rate_mismatch};
+    use super::{
+        Cadence, DEFAULT_REANCHOR_FRACTION, RateMonitor, ReleasedHistory, rate_mismatch,
+    };
 
     const PERIOD: f64 = 100.0;
+
+    #[test]
+    fn released_history_retains_only_the_most_recent_spectra() {
+        let mut history = ReleasedHistory::new(2);
+        history.push(vec![1.0, 2.0]);
+        history.push(vec![3.0, 4.0]);
+        history.push(vec![5.0, 6.0]);
+
+        assert_eq!(history.spectra.len(), 2);
+        let min_db = history.percentile_db(0.0).unwrap();
+        let max_db = history.percentile_db(1.0).unwrap();
+        assert!((min_db - 10.0 * 3.0_f32.log10()).abs() < 1e-5);
+        assert!((max_db - 10.0 * 6.0_f32.log10()).abs() < 1e-5);
+
+        history.set_capacity(1);
+        assert_eq!(history.spectra.len(), 1);
+        assert!((history.percentile_db(0.0).unwrap() - 10.0 * 5.0_f32.log10()).abs() < 1e-5);
+    }
+
+    #[test]
+    fn zero_released_history_capacity_disables_autoscaling() {
+        let mut history = ReleasedHistory::new(1);
+        history.push(vec![1.0, 2.0]);
+        history.set_capacity(0);
+        history.push(vec![3.0, 4.0]);
+
+        assert!(history.spectra.is_empty());
+        assert_eq!(history.percentile_db(0.5), None);
+    }
 
     /// Offers spectra that arrive at the given times (ms, ascending) once per
     /// millisecond until all are released. Returns (release time, timestamp)

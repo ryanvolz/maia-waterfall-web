@@ -134,41 +134,6 @@ impl SpectrumAverage {
         self.get_average()
     }
 
-    /// Returns the requested percentile of the stored linear-power samples,
-    /// converted to dB. `percentile_fraction` is in `[0, 1]`. Returns `None`
-    /// if the percentile is out of range or there are no usable samples.
-    pub fn percentile_db(&self, percentile_fraction: f32) -> Option<f32> {
-        if !(0.0..=1.0).contains(&percentile_fraction) || self.current_count == 0 {
-            return None;
-        }
-
-        // The write position is immediately after the newest stored spectrum.
-        // Stepping back by current_count gives the oldest valid ring-buffer slot.
-        let next_index = (self.current_index + 1) % self.n_time;
-        let oldest_index = (next_index + self.n_time - self.current_count) % self.n_time;
-
-        let mut values = Vec::with_capacity(self.current_count * self.n_freq);
-        for offset in 0..self.current_count {
-            let spectrum_index = (oldest_index + offset) % self.n_time;
-            let start = spectrum_index * self.n_freq;
-            let end = start + self.n_freq;
-
-            // Only positive, finite linear power values have a finite dB value.
-            values.extend(
-                self.history[start..end]
-                    .iter()
-                    .copied()
-                    .filter(|value| value.is_finite() && *value > 0.0),
-            );
-        }
-
-        if values.is_empty() {
-            return None;
-        }
-
-        Some(power_to_db(percentile(&mut values, percentile_fraction)))
-    }
-
     fn get_average(&self) -> Vec<f32> {
         self.current_sum
             .iter()
@@ -177,35 +142,9 @@ impl SpectrumAverage {
     }
 }
 
-/// Selects a linearly interpolated percentile from an unordered slice.
-fn percentile(values: &mut [f32], p: f32) -> f32 {
-    let rank = p * (values.len() - 1) as f32;
-    let lower_index = rank.floor() as usize;
-    let upper_index = rank.ceil() as usize;
-    let fraction = rank - lower_index as f32;
-
-    let upper = {
-        let (_, value, _) = values.select_nth_unstable_by(upper_index, |a, b| a.total_cmp(b));
-        *value
-    };
-    let lower = if lower_index == upper_index {
-        upper
-    } else {
-        let (_, value, _) =
-            values[..upper_index].select_nth_unstable_by(lower_index, |a, b| a.total_cmp(b));
-        *value
-    };
-
-    lower + fraction * (upper - lower)
-}
-
-fn power_to_db(power: f32) -> f32 {
-    10.0 * power.log10()
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{SpectrumAverage, power_to_db};
+    use super::SpectrumAverage;
     use std::collections::VecDeque;
 
     /// Straightforward model of the average of the last `n_time` spectra
@@ -252,62 +191,6 @@ mod tests {
         (0..n_freq)
             .map(|i| ((seed * 7 + i * 3 + seed * i) % 13) as f32 + 1.0)
             .collect()
-    }
-
-    #[test]
-    fn autoscale_percentiles_use_active_history_and_wraparound() {
-        let mut average = SpectrumAverage::new(2, 2);
-        assert_eq!(average.percentile_db(0.05), None);
-
-        // A partially filled history should include only the first spectrum.
-        average.add_spectrum(&[1.0, 2.0]);
-        let min_db = average.percentile_db(0.05).unwrap();
-        let max_db = average.percentile_db(0.95).unwrap();
-        assert!((min_db - power_to_db(1.05)).abs() < 1e-5);
-        assert!((max_db - power_to_db(1.95)).abs() < 1e-5);
-
-        // Fill and wrap the history; only the two most recent spectra count.
-        average.add_spectrum(&[3.0, 4.0]);
-        average.add_spectrum(&[5.0, 6.0]);
-        let min_db = average.percentile_db(0.05).unwrap();
-        let max_db = average.percentile_db(0.95).unwrap();
-        assert!((min_db - power_to_db(3.15)).abs() < 1e-5);
-        assert!((max_db - power_to_db(5.85)).abs() < 1e-5);
-    }
-
-    #[test]
-    fn autoscale_works_with_averaging_count_of_one() {
-        let mut average = SpectrumAverage::new(3, 1);
-        assert_eq!(average.percentile_db(0.05), None);
-
-        average.add_spectrum(&[1.0, 10.0, 100.0]);
-        let min_db = average.percentile_db(0.05).unwrap();
-        let max_db = average.percentile_db(0.95).unwrap();
-        assert!((min_db - power_to_db(1.9)).abs() < 1e-5);
-        assert!((max_db - power_to_db(91.0)).abs() < 1e-5);
-
-        // Count one retains just the latest spectrum, replacing the old values.
-        average.add_spectrum(&[10.0, 100.0, 1000.0]);
-        let min_db = average.percentile_db(0.05).unwrap();
-        let max_db = average.percentile_db(0.95).unwrap();
-        assert!((min_db - power_to_db(19.0)).abs() < 1e-5);
-        assert!((max_db - power_to_db(910.0)).abs() < 1e-5);
-    }
-
-    #[test]
-    fn autoscale_returns_none_without_positive_finite_samples() {
-        let mut average = SpectrumAverage::new(3, 1);
-        average.add_spectrum(&[0.0, f32::NAN, f32::INFINITY]);
-        assert_eq!(average.percentile_db(0.05), None);
-    }
-
-    #[test]
-    fn percentile_db_rejects_percentiles_outside_zero_to_one() {
-        let mut average = SpectrumAverage::new(2, 1);
-        average.add_spectrum(&[1.0, 2.0]);
-        assert_eq!(average.percentile_db(-0.01), None);
-        assert_eq!(average.percentile_db(1.01), None);
-        assert_eq!(average.percentile_db(f32::NAN), None);
     }
 
     #[test]

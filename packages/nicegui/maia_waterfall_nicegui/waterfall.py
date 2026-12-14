@@ -155,6 +155,7 @@ class BindablePropsBase:
 class WaterfallArgs(BindablePropsBase):
     """Waterfall arguments/attributes bound to corresponding props"""
 
+    autoscale_history_capacity: int = 10
     averaging_count: int = 1
     center_freq_hz: float = 0.0
     colormap: str = "turbo"
@@ -231,6 +232,10 @@ class WaterfallBase(
                 "shape": spec.shape,
             }
             self.run_method("put_spectrum", payload)
+
+    def autoscale_colormap(self) -> None:
+        """Autoscale colormap limits from recently released spectra."""
+        self.run_method("autoscale_colormap")
 
 
 class Waterfall(

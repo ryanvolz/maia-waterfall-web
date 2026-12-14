@@ -13,6 +13,7 @@ use wasm_bindgen::prelude::*;
 mod average;
 mod connection;
 mod mqtt;
+mod percentile;
 mod resample;
 mod spectrum_client;
 mod throttle;
@@ -163,18 +164,30 @@ impl WaterfallJsAPI {
         Ok(())
     }
 
-    /// Sets the colormap limits to the 5th and 95th percentiles of stored spectra,
-    /// rounding the minimum down and maximum up. Does nothing until at least one
-    /// usable spectrum has been received.
+    /// Sets the colormap limits to the 0.2% and 99.8% percentiles of recently
+    /// released spectra, rounding the minimum down and maximum up. Does nothing
+    /// until at least one usable spectrum has been released.
     #[wasm_bindgen]
     pub fn autoscale_colormap(&self) -> Result<(), JsValue> {
-        let (min_db, max_db) = {
-            let average = self.inner.averaged_spectrum.borrow();
-            (average.percentile_db(0.002), average.percentile_db(0.998))
-        };
+        let min_db = self.inner.throttle.released_percentile_db(0.002);
+        let max_db = self.inner.throttle.released_percentile_db(0.998);
         if let (Some(min_db), Some(max_db)) = (min_db, max_db) {
             self.set_waterfall_min_db(min_db.floor())?;
             self.set_waterfall_max_db(max_db.ceil())?;
+        }
+        Ok(())
+    }
+
+    /// Maximum number of released spectra retained for colormap autoscaling.
+    #[wasm_bindgen(getter)]
+    pub fn autoscale_history_capacity(&self) -> usize {
+        self.inner.throttle.autoscale_history_capacity()
+    }
+    #[wasm_bindgen(setter)]
+    pub fn set_autoscale_history_capacity(&self, value: usize) -> Result<(), JsValue> {
+        if self.inner.throttle.autoscale_history_capacity() != value {
+            self.inner.throttle.set_autoscale_history_capacity(value);
+            self.inner.dispatch_event("AutoscaleHistoryCapacity", value)?;
         }
         Ok(())
     }
@@ -217,6 +230,23 @@ impl WaterfallJsAPI {
         Ok(())
     }
 
+    #[wasm_bindgen(getter)]
+    pub fn num_freq_samples(&self) -> usize {
+        self.inner.shape.freq
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn num_time_samples(&self) -> usize {
+        self.inner.shape.time
+    }
+
+    /// Number of subchannels in the current spectrum source. MQTT sources update
+    /// this from each valid message; other sources report one subchannel.
+    #[wasm_bindgen(getter)]
+    pub fn num_subchannels(&self) -> usize {
+        self.inner.num_subchannels.get()
+    }
+
     /// Adds a spectrum to the waterfall.
     ///
     /// The spectrum is resampled to the number of frequency samples of the
@@ -241,15 +271,6 @@ impl WaterfallJsAPI {
         Ok(())
     }
 
-    /// Number of spectra that are waiting to be released to the waterfall.
-    ///
-    /// Spectra are released at the rate `waterfall_update_rate_hz`. Without an
-    /// update rate they are not held unless the waterfall is paused.
-    #[wasm_bindgen(getter)]
-    pub fn queued_spectra(&self) -> usize {
-        self.inner.throttle.queued()
-    }
-
     /// Whether spectra are queued without being displayed.
     #[wasm_bindgen(getter)]
     pub fn paused(&self) -> bool {
@@ -264,21 +285,13 @@ impl WaterfallJsAPI {
         Ok(())
     }
 
+    /// Number of spectra that are waiting to be released to the waterfall.
+    ///
+    /// Spectra are released at the rate `waterfall_update_rate_hz`. Without an
+    /// update rate they are not held unless the waterfall is paused.
     #[wasm_bindgen(getter)]
-    pub fn num_freq_samples(&self) -> usize {
-        self.inner.shape.freq
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn num_time_samples(&self) -> usize {
-        self.inner.shape.time
-    }
-
-    /// Number of subchannels in the current spectrum source. MQTT sources update
-    /// this from each valid message; other sources report one subchannel.
-    #[wasm_bindgen(getter)]
-    pub fn num_subchannels(&self) -> usize {
-        self.inner.num_subchannels.get()
+    pub fn queued_spectra(&self) -> usize {
+        self.inner.throttle.queued()
     }
 
     #[wasm_bindgen]
@@ -469,6 +482,19 @@ impl WaterfallJsAPI {
         result
     }
 
+    #[wasm_bindgen(getter)]
+    pub fn spectrum_visible(&self) -> bool {
+        self.inner.waterfall.borrow().is_spectrum_visible()
+    }
+    #[wasm_bindgen(setter)]
+    pub fn set_spectrum_visible(&self, value: bool) -> Result<(), JsValue> {
+        if self.inner.waterfall.borrow().is_spectrum_visible() != value {
+            self.inner.waterfall.borrow_mut().set_spectrum_visible(value);
+            self.inner.dispatch_event("SpectrumVisible", value)?;
+        }
+        Ok(())
+    }
+
     /// Stops the spectrum listener without changing the URL and resets the
     /// subchannel count to one. Dispatches `NumSubchannels` if that value changes.
     /// Call this when the waterfall is removed from the page.
@@ -540,19 +566,6 @@ impl WaterfallJsAPI {
                 .set_waterfall_update_rate(value.unwrap_or(-1.0));
             self.inner.throttle.set_rate_hz(value);
             self.inner.dispatch_event("UpdateRateHz", value)?;
-        }
-        Ok(())
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn spectrum_visible(&self) -> bool {
-        self.inner.waterfall.borrow().is_spectrum_visible()
-    }
-    #[wasm_bindgen(setter)]
-    pub fn set_spectrum_visible(&self, value: bool) -> Result<(), JsValue> {
-        if self.inner.waterfall.borrow().is_spectrum_visible() != value {
-            self.inner.waterfall.borrow_mut().set_spectrum_visible(value);
-            self.inner.dispatch_event("SpectrumVisible", value)?;
         }
         Ok(())
     }

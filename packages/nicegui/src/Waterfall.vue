@@ -16,6 +16,7 @@ const props = defineProps({
     // because most of these are already defined as local state in the
     // `waterfall` object and this way we don't have to have duplicate local
     // state variables to manage and keep in sync.
+    autoscaleHistoryCapacity: Number,
     averagingCount: Number,
     centerFreqHz: Number,
     colormap: String,
@@ -32,6 +33,7 @@ const props = defineProps({
 
 // We emit these in response to native events captured from the waterfall canvas
 const emit = defineEmits([
+    "update:autoscale-history-capacity",
     "update:averaging-count",
     "update:center-freq-hz",
     "update:colormap",
@@ -51,6 +53,7 @@ const emit = defineEmits([
 ]);
 
 // Store waterfall settings in browser session storage, with initial values from props if not found in storage
+const autoscaleHistoryCapacity = $q.sessionStorage.useStorage("autoscaleHistoryCapacity", { default: () => props.autoscaleHistoryCapacity ?? 10 });
 const averagingCount = $q.sessionStorage.useStorage("averagingCount", { default: () => props.averagingCount ?? 1 });
 const centerFreqHz = $q.sessionStorage.useStorage("centerFreqHz", { default: () => props.centerFreqHz ?? 0 });
 const colormap = $q.sessionStorage.useStorage("colormap", { default: () => props.colormap ?? "turbo" });
@@ -67,6 +70,7 @@ const subchannelIdx = $q.sessionStorage.useStorage("subchannelIdx", { default: (
 const waterfallVisible = $q.sessionStorage.useStorage("waterfallVisible", { default: () => props.waterfallVisible });
 
 // Update the stored settings when props change
+watch(() => props.autoscaleHistoryCapacity, (newVal) => autoscaleHistoryCapacity.value = newVal);
 watch(() => props.averagingCount, (newVal) => averagingCount.value = newVal);
 watch(() => props.centerFreqHz, (newVal) => centerFreqHz.value = newVal);
 watch(() => props.colormap, (newVal) => colormap.value = newVal);
@@ -83,6 +87,9 @@ watch(() => props.subchannelIdx, (newVal) => subchannelIdx.value = newVal);
 watch(() => props.waterfallVisible, (newVal) => waterfallVisible.value = newVal);
 
 // Emit the initial values so parents know if it is different than the initial prop
+if (autoscaleHistoryCapacity.value !== props.autoscaleHistoryCapacity) {
+    emit("update:autoscale-history-capacity", autoscaleHistoryCapacity.value);
+}
 if (averagingCount.value !== props.averagingCount) {
     emit("update:averaging-count", averagingCount.value);
 }
@@ -142,6 +149,7 @@ let mounted = true;
 const update_from_local_refs = () => {
     if (waterfall.value !== null) {
         waterfall.value.averaging_count = averagingCount.value;
+        waterfall.value.autoscale_history_capacity = autoscaleHistoryCapacity.value;
         waterfall.value.colormap = colormap.value;
         waterfall.value.spectrum_visible = spectrumVisible.value;
         waterfall.value.spectrum_url = spectrumUrl.value;
@@ -218,6 +226,7 @@ defineExpose({ put_spectrum, spectrumConnected, waterfall, autoscale_colormap })
 <template>
     <div class="column no-wrap">
         <canvas class="fit col" :id="waterfallCanvasId" v-resize-observer:1000="handle_canvas_resize"
+            @AutoscaleHistoryCapacity="$emit('update:autoscale-history-capacity', $event.detail)"
             @AveragingCount="$emit('update:averaging-count', $event.detail)"
             @CenterFreqHz="$emit('update:center-freq-hz', $event.detail)"
             @Colormap="$emit('update:colormap', $event.detail)" @MaxDb="$emit('update:max-db', $event.detail)"

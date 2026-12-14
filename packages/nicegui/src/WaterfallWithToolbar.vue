@@ -7,6 +7,7 @@ import WaterfallConfigDialog from "./WaterfallConfigDialog.vue";
 
 const $q = useQuasar();
 
+const autoscaleHistoryCapacity = defineModel("autoscaleHistoryCapacity", { type: Number });
 const averagingCount = defineModel("averagingCount", { type: Number });
 const centerFreqHz = defineModel("centerFreqHz", { type: Number });
 const colormap = defineModel("colormap", { type: String });
@@ -78,6 +79,7 @@ const openConfigDialog = () => {
     $q.dialog({
         component: WaterfallConfigDialog,
         componentProps: {
+            autoscaleHistoryCapacity: autoscaleHistoryCapacity.value,
             numFreqSamples: numFreqSamples.value,
             numTimeSamples: numTimeSamples.value,
             rangeMaxDb: rangeMaxDb.value,
@@ -86,6 +88,7 @@ const openConfigDialog = () => {
             toolbarMaxHeight: toolbarMaxHeight.value,
         },
     }).onOk((config) => {
+        autoscaleHistoryCapacity.value = config.autoscaleHistoryCapacity;
         numFreqSamples.value = config.numFreqSamples;
         numTimeSamples.value = config.numTimeSamples;
         rangeMaxDb.value = config.rangeMaxDb;
@@ -162,7 +165,8 @@ defineExpose({ autoscale_colormap, put_spectrum });
         before-class="column no-wrap">
         <template #before>
             <Waterfall ref="waterfall" :key="waterfallRefreshCounter" class="fit col"
-                v-model:averaging-count="averagingCount" v-model:center-freq-hz="centerFreqHz"
+                v-model:autoscale-history-capacity="autoscaleHistoryCapacity" v-model:averaging-count="averagingCount"
+                v-model:center-freq-hz="centerFreqHz"
                 v-model:colormap="colormap" v-model:max-db="maxDb" v-model:min-db="minDb"
 v-model:paused="paused"
                 v-model:num-freq-samples="numFreqSamples" v-model:num-subchannels="numSubchannels"

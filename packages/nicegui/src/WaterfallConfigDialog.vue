@@ -3,6 +3,7 @@ import { useDialogPluginComponent } from "quasar";
 import { ref } from "vue";
 
 const props = defineProps({
+    autoscaleHistoryCapacity: { type: Number, required: true },
     numFreqSamples: { type: Number, required: true },
     numTimeSamples: { type: Number, required: true },
     rangeMaxDb: { type: Number, required: true },
@@ -49,6 +50,11 @@ const onSubmit = () => {
                         <q-input class="col" v-model.number="config.rangeMaxDb" type="number" label="Max"
                             :rules="[isNumber, (val) => val > config.rangeMinDb || 'Must be greater than min']"
                             stack-label dense />
+                    </div>
+                    <div class="text-subtitle2">Autoscale history</div>
+                    <div class="row q-col-gutter-sm">
+                        <q-input class="col" v-model.number="config.autoscaleHistoryCapacity" type="number"
+                            label="Capacity" :min="0" :rules="[isNonNegative]" stack-label dense />
                     </div>
                     <div class="text-subtitle2">Toolbar size [px]</div>
                     <div class="row q-col-gutter-sm">
