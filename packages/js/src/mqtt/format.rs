@@ -233,7 +233,11 @@ fn decode_f32buffer(publish: &PublishPacket, subchannel_idx: usize) -> Result<Sp
         .chunks_exact(4)
         .map(|bytes| f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
         .collect();
-    Ok(Spectrum { samples, metadata })
+    Ok(Spectrum {
+        samples,
+        metadata,
+        num_subchannels,
+    })
 }
 
 /// Format with a JSON payload: `type` is `float32`, `data` is the base64 of
@@ -284,7 +288,11 @@ fn decode_radiohound(payload: &[u8], subchannel_idx: usize) -> Result<Spectrum, 
         .chunks_exact(4)
         .map(|b| f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
         .collect();
-    Ok(Spectrum { samples, metadata })
+    Ok(Spectrum {
+        samples,
+        metadata,
+        num_subchannels,
+    })
 }
 
 #[cfg(test)]
@@ -387,6 +395,7 @@ mod tests {
         let publish = f32buffer("[1, 4]", &[1.0, 2.0, 3.0, 4.0]);
         let spectrum = decode_message(&publish, 0).unwrap();
         assert_eq!(spectrum.samples, [1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(spectrum.num_subchannels, 1);
         assert_eq!(
             spectrum.metadata,
             SpectrumMetadata {
@@ -401,14 +410,18 @@ mod tests {
     fn f32buffer_selects_the_subchannel_with_wrap_around() {
         let publish = f32buffer("[3, 2]", &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
         for (idx, want) in [(0, [1.0, 2.0]), (1, [3.0, 4.0]), (2, [5.0, 6.0]), (3, [1.0, 2.0]), (7, [3.0, 4.0])] {
-            assert_eq!(decode_message(&publish, idx).unwrap().samples, want, "{idx}");
+            let spectrum = decode_message(&publish, idx).unwrap();
+            assert_eq!(spectrum.samples, want, "{idx}");
+            assert_eq!(spectrum.num_subchannels, 3, "{idx}");
         }
     }
 
     #[test]
     fn f32buffer_with_a_one_dimensional_shape() {
         let publish = f32buffer("[3]", &[1.0, 2.0, 3.0]);
-        assert_eq!(decode_message(&publish, 5).unwrap().samples, [1.0, 2.0, 3.0]);
+        let spectrum = decode_message(&publish, 5).unwrap();
+        assert_eq!(spectrum.samples, [1.0, 2.0, 3.0]);
+        assert_eq!(spectrum.num_subchannels, 1);
     }
 
     #[test]
@@ -444,6 +457,7 @@ mod tests {
         let publish = radiohound(&[1.0, 2.0, 3.0, 4.0], 4);
         let spectrum = decode_message(&publish, 0).unwrap();
         assert_eq!(spectrum.samples, [1.0, 2.0, 3.0, 4.0]);
+        assert_eq!(spectrum.num_subchannels, 1);
         assert_eq!(
             spectrum.metadata,
             SpectrumMetadata {
@@ -458,7 +472,9 @@ mod tests {
     fn radiohound_selects_the_subchannel_with_wrap_around() {
         let publish = radiohound(&[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2);
         for (idx, want) in [(0, [1.0, 2.0]), (1, [3.0, 4.0]), (2, [5.0, 6.0]), (3, [1.0, 2.0])] {
-            assert_eq!(decode_message(&publish, idx).unwrap().samples, want, "{idx}");
+            let spectrum = decode_message(&publish, idx).unwrap();
+            assert_eq!(spectrum.samples, want, "{idx}");
+            assert_eq!(spectrum.num_subchannels, 3, "{idx}");
         }
         // Samples left over after the last whole subchannel are ignored
         let publish = radiohound(&[1.0, 2.0, 3.0, 4.0, 5.0], 2);

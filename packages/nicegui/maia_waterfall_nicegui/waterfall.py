@@ -166,6 +166,7 @@ class WaterfallArgs(BindablePropsBase):
     spectrum_rate_hz: float | None = None
     spectrum_visible: bool = False
     spectrum_url: str | None = None
+    subchannel_idx: int = 0
     waterfall_visible: bool = True
 
 

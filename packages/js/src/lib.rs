@@ -62,6 +62,8 @@ struct Inner {
     spectrum_client: RefCell<Option<SpectrumClient>>,
     // Shared with the client, so changing it takes effect on the next spectrum
     subchannel_idx: Rc<Cell<usize>>,
+    // Updated from successfully decoded spectra; MQTT messages may contain more than one
+    num_subchannels: Cell<usize>,
     state: RefCell<WaterfallState>,
     // Whether the spectrum client is connected
     spectrum_connected: Cell<bool>,
@@ -90,6 +92,14 @@ fn dispatch_event(
 impl Inner {
     fn dispatch_event(&self, name: &str, detail: impl Into<JsValue>) -> Result<(), JsValue> {
         dispatch_event(&self.canvas, name, detail)
+    }
+
+    /// Updates the number of subchannels and notifies listeners if it changed.
+    fn set_num_subchannels(&self, value: usize) -> Result<(), JsValue> {
+        if self.num_subchannels.replace(value) != value {
+            self.dispatch_event("NumSubchannels", value)?;
+        }
+        Ok(())
     }
 
     /// Handles a change of the spectrum connection state: updates the state,
@@ -234,6 +244,13 @@ impl WaterfallJsAPI {
         self.inner.shape.time
     }
 
+    /// Number of subchannels in the current spectrum source. MQTT sources update
+    /// this from each valid message; other sources report one subchannel.
+    #[wasm_bindgen(getter)]
+    pub fn num_subchannels(&self) -> usize {
+        self.inner.num_subchannels.get()
+    }
+
     #[wasm_bindgen]
     pub fn resize_canvas(&self) {
         let mut engine = self.inner.render_engine.borrow_mut();
@@ -324,6 +341,9 @@ impl WaterfallJsAPI {
         // Drop (and thus close) the existing client first. stop() detaches its
         // handlers, so this does not report a disconnect.
         self.inner.spectrum_client.borrow_mut().take();
+        // A new source has no known subchannel count yet. The next valid spectrum
+        // will provide it (or will report one for a WebSocket source).
+        self.inner.set_num_subchannels(1)?;
 
         // Set up spectrum handler function, which uses the waterfall like
         // JavaScript does. It only has a weak reference to the waterfall because
@@ -334,6 +354,12 @@ impl WaterfallJsAPI {
                 return Ok(());
             };
             let waterfall = WaterfallJsAPI { inner };
+            if let Err(e) = waterfall
+                .inner
+                .set_num_subchannels(spectrum.num_subchannels)
+            {
+                web_sys::console::error_1(&e);
+            }
             // Settings that come with the spectrum. A problem with one of them
             // does not keep the spectrum from being shown.
             let metadata = &spectrum.metadata;
@@ -413,11 +439,15 @@ impl WaterfallJsAPI {
         result
     }
 
-    /// Stops the spectrum listener without changing the URL and without
-    /// dispatching events. Call this when the waterfall is removed from the page.
+    /// Stops the spectrum listener without changing the URL and resets the
+    /// subchannel count to one. Dispatches `NumSubchannels` if that value changes.
+    /// Call this when the waterfall is removed from the page.
     #[wasm_bindgen]
     pub fn stop_spectrum(&self) {
         self.inner.spectrum_client.borrow_mut().take();
+        if let Err(e) = self.inner.set_num_subchannels(1) {
+            web_sys::console::error_1(&e);
+        }
     }
 
     /// Which subchannel of a spectrum that has several is shown.
@@ -430,8 +460,12 @@ impl WaterfallJsAPI {
         self.inner.subchannel_idx.get()
     }
     #[wasm_bindgen(setter)]
-    pub fn set_subchannel_idx(&self, value: usize) {
-        self.inner.subchannel_idx.set(value);
+    pub fn set_subchannel_idx(&self, value: usize) -> Result<(), JsValue> {
+        if self.inner.subchannel_idx.get() != value {
+            self.inner.subchannel_idx.set(value);
+            self.inner.dispatch_event("SubchannelIdx", value)?;
+        }
+        Ok(())
     }
 
     #[wasm_bindgen(getter)]
@@ -555,6 +589,7 @@ pub fn make_waterfall(
             throttle,
             spectrum_client: RefCell::new(None),
             subchannel_idx: Rc::new(Cell::new(0)),
+            num_subchannels: Cell::new(1),
             state: RefCell::new(WaterfallState {
                 colormap: "turbo".to_string(),
                 max_db: 85.0,

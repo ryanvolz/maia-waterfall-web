@@ -13,6 +13,8 @@ const colormap = defineModel("colormap", { type: String });
 const maxDb = defineModel("maxDb", { type: Number });
 const minDb = defineModel("minDb", { type: Number });
 const numFreqSamples = defineModel("numFreqSamples", { type: Number, required: true });
+// numSubchannels should not be set by the parent as a prop, just a convenience to define local ref and emit
+const numSubchannels = defineModel("numSubchannels", { type: Number, default: 1 });
 const numTimeSamples = defineModel("numTimeSamples", { type: Number, required: true });
 const rangeMaxDb = defineModel("rangeMaxDb", { type: Number, default: 10 });
 const rangeMinDb = defineModel("rangeMinDb", { type: Number, default: -150 });
@@ -22,6 +24,7 @@ const spectrumConnected = defineModel("spectrumConnected", { type: Boolean, defa
 const spectrumRateHz = defineModel("spectrumRateHz", { type: [Number, null] });
 const spectrumUrl = defineModel("spectrumUrl", { type: String, default: null });
 const spectrumVisible = defineModel("spectrumVisible", { type: Boolean });
+const subchannelIdx = defineModel("subchannelIdx", { type: Number, default: 0 });
 const toolbarHeight = defineModel("toolbarHeight", { type: Number, default: 40 });
 const toolbarMaxHeight = defineModel("toolbarMaxHeight", { type: Number, default: 40 });
 const waterfallVisible = defineModel("waterfallVisible", { type: Boolean });
@@ -156,10 +159,12 @@ defineExpose({ put_spectrum });
             <Waterfall ref="waterfall" :key="waterfallRefreshCounter" class="fit col"
                 v-model:averaging-count="averagingCount" v-model:center-freq-hz="centerFreqHz"
                 v-model:colormap="colormap" v-model:max-db="maxDb" v-model:min-db="minDb"
-                v-model:num-freq-samples="numFreqSamples" v-model:num-time-samples="numTimeSamples"
+                v-model:num-freq-samples="numFreqSamples" v-model:num-subchannels="numSubchannels"
+                v-model:num-time-samples="numTimeSamples"
                 v-model:sample-rate-hz="sampleRateHz" v-model:spectrum-connected="spectrumConnected"
                 v-model:spectrum-rate-hz="spectrumRateHz"
                 v-model:spectrum-visible="spectrumVisible" v-model:spectrum-url="spectrumUrl"
+                v-model:subchannel-idx="subchannelIdx"
                 v-model:waterfall-visible="waterfallVisible" />
         </template>
 
@@ -181,6 +186,9 @@ defineExpose({ put_spectrum });
                     @clear="spectrumUrlDraft = ''" @keydown.enter.prevent="onSpectrumUrlInputEnter"
                     v-show="spectrumUrlVisible">
                 </q-input>
+                <q-input class="col-auto q-mr-sm" style="width: 4em" v-model.number.lazy="subchannelIdx" type="number"
+                    label="Subchannel" :min="0" :max="numSubchannels - 1" stack-label dense borderless
+                    v-show="numSubchannels != 1" />
                 <q-checkbox class="col-auto self-center no-margin" v-model="waterfallVisible" dense size="xl"
                     checked-icon="water" unchecked-icon="water" title="Toggle waterfall visibility" />
                 <q-checkbox class="col-auto self-center" v-model="spectrumVisible" :label="none" dense size="xl"

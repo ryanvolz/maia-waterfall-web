@@ -25,6 +25,7 @@ const props = defineProps({
     spectrumRateHz: [Number, null],
     spectrumVisible: Boolean,
     spectrumUrl: [String, null],
+    subchannelIdx: Number,
     waterfallVisible: Boolean,
 });
 
@@ -36,13 +37,15 @@ const emit = defineEmits([
     "update:max-db",
     "update:min-db",
     "update:num-freq-samples",
+    "update:num-subchannels",
     "update:num-time-samples",
     "update:sample-rate-hz",
     "update:spectrum-connected",
     "update:spectrum-rate-hz",
     "update:spectrum-visible",
     "update:spectrum-url",
-    "update:waterfall-visible"
+    "update:subchannel-idx",
+    "update:waterfall-visible",
 ]);
 
 // Store waterfall settings in browser session storage, with initial values from props if not found in storage
@@ -57,6 +60,7 @@ const sampleRateHz = $q.sessionStorage.useStorage("sampleRateHz", { default: () 
 const spectrumRateHz = $q.sessionStorage.useStorage("spectrumRateHz", { default: () => props.spectrumRateHz ?? null });
 const spectrumVisible = $q.sessionStorage.useStorage("spectrumVisible", { default: () => props.spectrumVisible });
 const spectrumUrl = $q.sessionStorage.useStorage("spectrumUrl", { default: () => props.spectrumUrl });
+const subchannelIdx = $q.sessionStorage.useStorage("subchannelIdx", { default: () => props.subchannelIdx });
 const waterfallVisible = $q.sessionStorage.useStorage("waterfallVisible", { default: () => props.waterfallVisible });
 
 // Update the stored settings when props change
@@ -71,6 +75,7 @@ watch(() => props.sampleRateHz, (newVal) => sampleRateHz.value = newVal);
 watch(() => props.spectrumRateHz, (newVal) => spectrumRateHz.value = newVal);
 watch(() => props.spectrumVisible, (newVal) => spectrumVisible.value = newVal);
 watch(() => props.spectrumUrl, (newVal) => spectrumUrl.value = newVal);
+watch(() => props.subchannelIdx, (newVal) => subchannelIdx.value = newVal);
 watch(() => props.waterfallVisible, (newVal) => waterfallVisible.value = newVal);
 
 // Emit the initial values so parents know if it is different than the initial prop
@@ -107,6 +112,9 @@ if (spectrumVisible.value !== props.spectrumVisible) {
 if (spectrumUrl.value !== props.spectrumUrl) {
     emit("update:spectrum-url", spectrumUrl.value);
 }
+if (subchannelIdx.value !== props.subchannelIdx) {
+    emit("update:subchannel-idx", subchannelIdx.value);
+}
 if (waterfallVisible.value !== props.waterfallVisible) {
     emit("update:waterfall-visible", waterfallVisible.value);
 }
@@ -130,6 +138,7 @@ const update_from_local_refs = () => {
         waterfall.value.colormap = colormap.value;
         waterfall.value.spectrum_visible = spectrumVisible.value;
         waterfall.value.spectrum_url = spectrumUrl.value;
+        waterfall.value.subchannel_idx = subchannelIdx.value;
         waterfall.value.waterfall_max_db = maxDb.value;
         waterfall.value.waterfall_min_db = minDb.value;
         waterfall.value.waterfall_update_rate_hz = spectrumRateHz.value;
@@ -202,9 +211,11 @@ defineExpose({ put_spectrum, spectrumConnected, waterfall });
             @Colormap="$emit('update:colormap', $event.detail)" @MaxDb="$emit('update:max-db', $event.detail)"
             @MinDb="$emit('update:min-db', $event.detail)"
             @Notification="handle_notification"
+            @NumSubchannels="$emit('update:num-subchannels', $event.detail)"
             @SampleRateHz="$emit('update:sample-rate-hz', $event.detail)" @SpectrumConnected="handle_connected"
             @SpectrumVisible="$emit('update:spectrum-visible', $event.detail)"
             @SpectrumUrl="$emit('update:spectrum-url', $event.detail ?? '')"
+            @SubchannelIdx="$emit('update:subchannel-idx', $event.detail)"
             @UpdateRateHz="$emit('update:spectrum-rate-hz', $event.detail)"
             @WaterfallVisible="$emit('update:waterfall-visible', $event.detail)"
             :style="'user-select: none; -webkit-user-select: none; -ms-user-select: none;'" />

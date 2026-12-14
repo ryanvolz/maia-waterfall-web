@@ -37,10 +37,12 @@ pub struct SpectrumMetadata {
 }
 
 /// A linear power spectrum, and what is known about it besides its samples.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Spectrum {
     pub samples: Vec<f32>,
     pub metadata: SpectrumMetadata,
+    /// Number of subchannels represented by this spectrum's source message.
+    pub num_subchannels: usize,
 }
 
 impl Spectrum {
@@ -49,7 +51,24 @@ impl Spectrum {
         Self {
             samples,
             metadata: SpectrumMetadata::default(),
+            num_subchannels: 1,
         }
+    }
+}
+
+impl Default for Spectrum {
+    fn default() -> Self {
+        Self::new(Vec::new())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Spectrum;
+
+    #[test]
+    fn default_spectrum_has_one_subchannel() {
+        assert_eq!(Spectrum::default().num_subchannels, 1);
     }
 }
 
