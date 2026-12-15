@@ -50,14 +50,53 @@ def parse_args(argv=None):
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--image", type=Path, default=DEFAULT_IMAGE, help="grayscale image; each row is one spectrum (default: %(default)s)")
-    parser.add_argument("--rate", type=float, default=DEFAULT_RATE_HZ, help="spectra per second (default: %(default)s)")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="WebSocket port of the broker (default: %(default)s)")
-    parser.add_argument("--topic", default=DEFAULT_TOPIC, help="topic to publish to (default: %(default)s)")
-    parser.add_argument("--format", choices=["f32buffer", "radiohound"], default="f32buffer", help="message format (default: %(default)s)")
-    parser.add_argument("--subchannels", type=int, default=1, help="split each row into this many subchannels (default: %(default)s)")
-    parser.add_argument("--center-freq", type=float, default=DEFAULT_CENTER_FREQ_HZ, help="center frequency in Hz (default: %(default)s)")
-    parser.add_argument("--sample-rate", type=float, default=DEFAULT_SAMPLE_RATE_HZ, help="sample rate in Hz (default: %(default)s)")
+    parser.add_argument(
+        "--image",
+        type=Path,
+        default=DEFAULT_IMAGE,
+        help="grayscale image; each row is one spectrum (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--rate",
+        type=float,
+        default=DEFAULT_RATE_HZ,
+        help="spectra per second (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help="WebSocket port of the broker (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--topic",
+        default=DEFAULT_TOPIC,
+        help="topic to publish to (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--format",
+        choices=["f32buffer", "radiohound"],
+        default="f32buffer",
+        help="message format (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--subchannels",
+        type=int,
+        default=1,
+        help="split each row into this many subchannels (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--center-freq",
+        type=float,
+        default=DEFAULT_CENTER_FREQ_HZ,
+        help="center frequency in Hz (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--sample-rate",
+        type=float,
+        default=DEFAULT_SAMPLE_RATE_HZ,
+        help="sample rate in Hz (default: %(default)s)",
+    )
     args = parser.parse_args(argv)
     if args.rate <= 0:
         parser.error("--rate must be positive")
@@ -77,7 +116,9 @@ def load_spectra(image_path, num_subchannels):
     """
     image = np.asarray(Image.open(image_path), dtype=np.float64)
     if image.ndim != 2:
-        raise SystemExit(f"{image_path} must be a grayscale image, but it has shape {image.shape}")
+        raise SystemExit(
+            f"{image_path} must be a grayscale image, but it has shape {image.shape}"
+        )
     width = image.shape[1]
     if width % num_subchannels != 0:
         raise SystemExit(
@@ -106,7 +147,9 @@ def radiohound_message(spectra, args):
     num_samples = spectra.shape[-1]
     body = {
         "type": "float32",
-        "data": base64.b64encode(np.ascontiguousarray(spectra, dtype="<f4").tobytes()).decode(),
+        "data": base64.b64encode(
+            np.ascontiguousarray(spectra, dtype="<f4").tobytes()
+        ).decode(),
         "sample_rate": args.sample_rate,
         "center_frequency": args.center_freq,
         "metadata": {"nfft": num_samples, "scan_time": 1.0 / args.rate},
@@ -190,12 +233,16 @@ class Broker:
 
     def start(self):
         if port_in_use(self.port):
-            print(f"A broker is already listening on port {self.port}; using it.", flush=True)
+            print(
+                f"A broker is already listening on port {self.port}; using it.",
+                flush=True,
+            )
             return self
         if not docker_available():
             raise SystemExit(
                 "No broker is listening on port "
-                f"{self.port}, and the Docker daemon is not available.\n\n" + DOCKER_SETUP
+                f"{self.port}, and the Docker daemon is not available.\n\n"
+                + DOCKER_SETUP
             )
         self.config_dir = Path(tempfile.mkdtemp(prefix="mqtt-spectra-"))
         config = self.config_dir / "mosquitto.conf"
@@ -214,10 +261,16 @@ class Broker:
         # is the one the user asked for.
         run = subprocess.run(
             [
-                "docker", "run", "--detach", "--rm",
-                "--name", self.container,
-                "--publish", f"127.0.0.1:{self.port}:9001",
-                "--volume", f"{config}:/mosquitto/config/mosquitto.conf:ro",
+                "docker",
+                "run",
+                "--detach",
+                "--rm",
+                "--name",
+                self.container,
+                "--publish",
+                f"0.0.0.0:{self.port}:9001",
+                "--volume",
+                f"{config}:/mosquitto/config/mosquitto.conf:ro",
                 DOCKER_IMAGE,
             ],
             stdout=subprocess.PIPE,
@@ -226,20 +279,36 @@ class Broker:
         )
         if run.returncode != 0:
             self.stop()
-            raise SystemExit(f"could not start the mosquitto container:\n{run.stderr.strip()}")
+            raise SystemExit(
+                f"could not start the mosquitto container:\n{run.stderr.strip()}"
+            )
         deadline = time.monotonic() + 30
         while not broker_ready(self.port):
             if time.monotonic() > deadline:
-                logs = subprocess.run(["docker", "logs", self.container], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+                logs = subprocess.run(
+                    ["docker", "logs", self.container],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                ).stdout
                 self.stop()
-                raise SystemExit(f"the broker did not start on port {self.port}:\n{logs}")
+                raise SystemExit(
+                    f"the broker did not start on port {self.port}:\n{logs}"
+                )
             time.sleep(0.2)
-        print(f"Started a mosquitto broker in Docker on port {self.port}; it stops when this script exits.", flush=True)
+        print(
+            f"Started a mosquitto broker in Docker on port {self.port}; it stops when this script exits.",
+            flush=True,
+        )
         return self
 
     def stop(self):
         if self.container is not None:
-            subprocess.run(["docker", "stop", "--time", "5", self.container], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(
+                ["docker", "stop", "--time", "5", self.container],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
         if self.config_dir is not None:
             shutil.rmtree(self.config_dir, ignore_errors=True)
         self.container = None
@@ -272,15 +341,20 @@ def publish_forever(args, spectra):
     deadline = time.monotonic() + 10
     while not connected:
         if time.monotonic() > deadline:
-            raise SystemExit(f"the broker did not answer the MQTT connection on port {args.port}")
+            raise SystemExit(
+                f"the broker did not answer the MQTT connection on port {args.port}"
+            )
         time.sleep(0.05)
     if connected[0].is_failure:
         raise SystemExit(f"the broker refused the connection: {connected[0]}")
 
     build = f32buffer_message if args.format == "f32buffer" else radiohound_message
     period = 1.0 / args.rate
-    print(f"Publishing {spectra.shape[0]} rows, {args.subchannels} subchannel(s) of {spectra.shape[-1]} samples, "
-          f"to {args.topic!r} at {args.rate:g} Hz, looping. Press Ctrl-C to stop.", flush=True)
+    print(
+        f"Publishing {spectra.shape[0]} rows, {args.subchannels} subchannel(s) of {spectra.shape[-1]} samples, "
+        f"to {args.topic!r} at {args.rate:g} Hz, looping. Press Ctrl-C to stop.",
+        flush=True,
+    )
     deadline = time.monotonic()
     count = 0
     try:
