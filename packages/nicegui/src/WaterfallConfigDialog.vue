@@ -8,8 +8,6 @@ const props = defineProps({
     numTimeSamples: { type: Number, required: true },
     rangeMaxDb: { type: Number, required: true },
     rangeMinDb: { type: Number, required: true },
-    toolbarHeight: { type: Number, required: true },
-    toolbarMaxHeight: { type: Number, required: true },
 });
 
 defineEmits([...useDialogPluginComponent.emits]);
@@ -55,15 +53,6 @@ const onSubmit = () => {
                     <div class="row q-col-gutter-sm">
                         <q-input class="col" v-model.number="config.autoscaleHistoryCapacity" type="number"
                             label="Capacity" :min="0" :rules="[isNonNegative]" stack-label dense />
-                    </div>
-                    <div class="text-subtitle2">Toolbar size [px]</div>
-                    <div class="row q-col-gutter-sm">
-                        <q-input class="col" v-model.number="config.toolbarHeight" type="number" label="Height" :min="0"
-                            :max="config.toolbarMaxHeight"
-                            :rules="[isNonNegative, (val) => val <= config.toolbarMaxHeight || 'Must not exceed max height']"
-                            stack-label dense />
-                        <q-input class="col" v-model.number="config.toolbarMaxHeight" type="number" label="Max height"
-                            :min="0" :rules="[isNonNegative]" stack-label dense />
                     </div>
                 </q-card-section>
                 <q-card-actions align="right">

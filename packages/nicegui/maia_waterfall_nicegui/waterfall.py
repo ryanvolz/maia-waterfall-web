@@ -255,8 +255,7 @@ class WaterfallWithToolbarArgs(
 
     range_max_db: float = 10
     range_min_db: float = -150
-    toolbar_height: float = 40
-    toolbar_max_height: float = 40
+    toolbar_visible: bool = True
 
 
 class WaterfallWithToolbar(

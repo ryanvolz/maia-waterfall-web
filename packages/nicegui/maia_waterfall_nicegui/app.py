@@ -75,15 +75,21 @@ def root() -> None:
             fragment="",
         )
     )
-    with WaterfallWithToolbar(**waterfall_kwargs).bind_all_to(
-        app.storage.user["waterfall"]
-    ) as waterfall:
-        waterfall.bind_attr(
-            "paused",
-            player,
-            "playing",
-            forward=lambda paused: not paused,
-            backward=lambda playing: not playing,
+    try:
+        with WaterfallWithToolbar(**waterfall_kwargs).bind_all_to(
+            app.storage.user["waterfall"]
+        ) as waterfall:
+            waterfall.bind_attr(
+                "paused",
+                player,
+                "playing",
+                forward=lambda paused: not paused,
+                backward=lambda playing: not playing,
+            )
+    except TypeError:
+        del app.storage.user["waterfall"]
+        raise RuntimeError(
+            "Waterfall got invalid saved arguments. Storage has been cleared, try again."
         )
     waterfall.spectrum_rate_hz = SPECTRUM_RATE_HZ
     waterfall.sample_rate_hz = 10e6

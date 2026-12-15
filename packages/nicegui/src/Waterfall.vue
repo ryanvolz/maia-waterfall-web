@@ -67,7 +67,7 @@ const spectrumRateHz = $q.sessionStorage.useStorage("spectrumRateHz", { default:
 const spectrumVisible = $q.sessionStorage.useStorage("spectrumVisible", { default: () => props.spectrumVisible });
 const spectrumUrl = $q.sessionStorage.useStorage("spectrumUrl", { default: () => props.spectrumUrl });
 const subchannelIdx = $q.sessionStorage.useStorage("subchannelIdx", { default: () => props.subchannelIdx });
-const waterfallVisible = $q.sessionStorage.useStorage("waterfallVisible", { default: () => props.waterfallVisible });
+const waterfallVisible = $q.sessionStorage.useStorage("waterfallVisible", { default: () => props.waterfallVisible ?? true });
 
 // Update the stored settings when props change
 watch(() => props.autoscaleHistoryCapacity, (newVal) => autoscaleHistoryCapacity.value = newVal);
