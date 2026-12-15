@@ -1,0 +1,58 @@
+name: "[Reusable] Build wheel"
+
+on:
+  workflow_call:
+    inputs:
+      package_name:
+        description: Distribution name used in the build job label
+        required: true
+        type: string
+      pixi_environment:
+        description: Pixi environment used to build the package
+        required: true
+        type: string
+      build_task:
+        description: Pixi task that builds the wheel and sdist
+        required: true
+        type: string
+      artifact_name:
+        description: Name used to upload the build artifact
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ inputs.package_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Many color libraries just need this to be set to any value, but at least
+  # one distinguishes color depth, where "3" -> "256-bit color".
+  FORCE_COLOR: 3
+
+jobs:
+  build:
+    name: Build ${{ inputs.package_name }} wheel and sdist
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: prefix-dev/setup-pixi@v0.11.3
+        with:
+          pixi-version: v0.87.0
+          environments: ${{ inputs.pixi_environment }}
+          frozen: true
+
+      - name: Run build
+        env:
+          PIXI_ENVIRONMENT: ${{ inputs.pixi_environment }}
+          BUILD_TASK: ${{ inputs.build_task }}
+        run: pixi run --frozen -e "$PIXI_ENVIRONMENT" "$BUILD_TASK"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: dist/*

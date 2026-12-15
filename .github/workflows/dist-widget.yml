@@ -1,0 +1,43 @@
+name: Build and publish widget
+
+on:
+  workflow_dispatch:
+  release:
+    types:
+      - published
+  pull_request:
+  push:
+    # Ignore tags since releases trigger this workflow instead.
+    tags-ignore:
+      - "**"
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-wheel.yml
+    with:
+      package_name: maia-waterfall-widget
+      pixi_environment: widget-dev
+      build_task: build-widget-wheel
+      artifact_name: dist-build-widget-wheel
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish maia-waterfall-widget
+    needs: build
+    if: >-
+      github.event_name == 'release' &&
+      github.event.action == 'published' &&
+      startsWith(github.event.release.tag_name, 'maia-waterfall-widget')
+    environment: pypi
+    permissions:
+      id-token: write
+      attestations: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/publish-package
+        with:
+          artifact_name: dist-build-widget-wheel

@@ -1,0 +1,43 @@
+name: Build and publish nicegui
+
+on:
+  workflow_dispatch:
+  release:
+    types:
+      - published
+  pull_request:
+  push:
+    # Ignore tags since releases trigger this workflow instead.
+    tags-ignore:
+      - "**"
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-wheel.yml
+    with:
+      package_name: maia-waterfall-nicegui
+      pixi_environment: nicegui-dev
+      build_task: build-nicegui-wheel
+      artifact_name: dist-build-nicegui-wheel
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish maia-waterfall-nicegui
+    needs: build
+    if: >-
+      github.event_name == 'release' &&
+      github.event.action == 'published' &&
+      startsWith(github.event.release.tag_name, 'maia-waterfall-nicegui')
+    environment: pypi
+    permissions:
+      id-token: write
+      attestations: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: ./.github/actions/publish-package
+        with:
+          artifact_name: dist-build-nicegui-wheel
