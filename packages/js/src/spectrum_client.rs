@@ -24,7 +24,7 @@ use web_sys::{BinaryType, CloseEvent, Event, MessageEvent, WebSocket};
 const RECONNECT_INITIAL_DELAY_MS: i32 = 250;
 
 /// Longest delay between reconnect attempts.
-const RECONNECT_MAX_DELAY_MS: i32 = 10000;
+const RECONNECT_MAX_DELAY_MS: i32 = 5000;
 
 /// Settings of the waterfall that a spectrum can come with.
 ///
