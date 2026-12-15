@@ -1,0 +1,13 @@
+{
+  "$schema": "https://pi.dev/schemas/mcp.schema.json",
+  "mcpServers": {
+    "nice-vibes": {
+      "command": "pixi",
+      "args": ["run", "nice-vibes-mcp"]
+    },
+    "quasar": {
+      "command": "pixi",
+      "args": ["run", "-e", "nicegui-dev", "npx", "-y", "--fetch-retries=0", "@quasar/mcp@latest"]
+    }
+  }
+}
