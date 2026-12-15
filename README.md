@@ -1,6 +1,6 @@
-# maia_waterfall
+# maia-waterfall-web
 
-maia_waterfall is a collection of packages for displaying a spectral waterfall on a web browser `<canvas>`. The waterfall display run in WebGL and is derived from Maia SDR, hence the name.
+maia-waterfall-web is a collection of packages for displaying a spectral waterfall on a web browser `<canvas>`. The waterfall display run in WebGL and is derived from Maia SDR, hence the name.
 
 ## Packages
 
