@@ -225,7 +225,7 @@ defineExpose({ put_spectrum, spectrumConnected, waterfall, autoscale_colormap })
 
 <template>
     <div class="column no-wrap">
-        <canvas class="fit col" :id="waterfallCanvasId" v-resize-observer:1000="handle_canvas_resize"
+        <canvas class="fit col waterfall-canvas" :id="waterfallCanvasId" v-resize-observer:1000="handle_canvas_resize"
             @AutoscaleHistoryCapacity="$emit('update:autoscale-history-capacity', $event.detail)"
             @AveragingCount="$emit('update:averaging-count', $event.detail)"
             @CenterFreqHz="$emit('update:center-freq-hz', $event.detail)"
@@ -239,7 +239,15 @@ defineExpose({ put_spectrum, spectrumConnected, waterfall, autoscale_colormap })
             @SpectrumUrl="$emit('update:spectrum-url', $event.detail ?? '')"
             @SubchannelIdx="$emit('update:subchannel-idx', $event.detail)"
             @UpdateRateHz="$emit('update:spectrum-rate-hz', $event.detail)"
-            @WaterfallVisible="$emit('update:waterfall-visible', $event.detail)"
-            :style="'user-select: none; -webkit-user-select: none; -ms-user-select: none;'" />
+            @WaterfallVisible="$emit('update:waterfall-visible', $event.detail)" />
     </div>
 </template>
+
+<style lang="scss">
+.waterfall-canvas {
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -ms-user-select: none;
+}
+</style>
