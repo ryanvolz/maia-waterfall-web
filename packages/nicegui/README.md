@@ -12,6 +12,101 @@ or with [uv](https://github.com/astral-sh/uv):
 uv add maia_waterfall_nicegui
 ```
 
+## Demo app
+
+The package includes a demonstration application that plays back pseudorandom noise, or the data source can be changed from the user interface to a websocket spectrum source (see below) or an MQTT spectrum source (see [mqtt_spectra](../../examples/mqtt_spectra) example).
+
+Run the demo in your Python environment with `maia_waterfall_nicegui` installed with:
+
+```sh
+python -m maia_waterfall_nicegui
+```
+
+Alternatively, if you have [pixi](https://pixi.prefix.dev) installed and have cloned this repository, run the `nicegui-app` task from the repository directory:
+
+```sh
+pixi run nicegui-app
+```
+
+## Using the Waterfall components
+
+The package exports two NiceGUI elements:
+
+- `Waterfall` displays the waterfall and spectrum without built-in controls.
+- `WaterfallWithToolbar` adds a toolbar for interacting with the display.
+
+Both accept the same keyword-only configuration arguments (and `WaterfallWithToolbar` accepts a few additional toolbar-specific arguments). For example, configure the number of frequency bins and time history rows, axis metadata, and display range when creating an element:
+
+```python
+from maia_waterfall_nicegui import Waterfall, WaterfallWithToolbar
+from nicegui import ui
+
+
+@ui.page("/")
+def page():
+    WaterfallWithToolbar(
+        num_freq_samples=2048,
+        num_time_samples=250,
+        center_freq_hz=100e6,
+        sample_rate_hz=10e6,
+        spectrum_rate_hz=10,
+        min_db=-80,
+        max_db=0,
+        averaging_count=1,
+        colormap="turbo",
+    )
+```
+
+Use `Waterfall` instead if you want to provide controls yourself or only need to set initial values from Python. All of the arguments can also be accessed and changed as attributes of the element object, and all of those attributes are bindable and can be connected to other NiceGUI values; the demo app shows binding the pause control to the spectrum producer.
+
+To push data directly over the NiceGUI connection, call `put_spectrum` with linear power values. A one-dimensional array adds one spectrum; a two-dimensional array adds multiple spectra. Values are converted to 32-bit floats and converted to decibels relative to full scale (dBFS, with 1.0 as full scale) for display:
+
+```python
+import numpy as np
+from maia_waterfall_nicegui import Waterfall
+from nicegui import ui
+
+
+@ui.page("/direct")
+def direct_page():
+    waterfall = Waterfall(num_freq_samples=4)
+    waterfall.put_spectrum(np.array([1.0, 0.5, 0.25, 0.1]))
+```
+
+The above is only good as a mechanical example for calling `put_spectrum`. Typically one would want to do that continuously from an async thread as spectra are produced.
+
+The `put_spectrum` method passes the data through NiceGUI's websocket connection as base64-encoded text and calls a Javascript function directly. To avoid the encoding overhead or connect the waterfall to an external data source, set `spectrum_url` to a WebSocket or MQTT data source instead; see the next section for setting up a WebSocket source within a NiceGUI application or [mqtt_spectra](../../examples/mqtt_spectra) for an example of an MQTT source.
+
+## Streaming spectra over WebSockets
+
+`Waterfall` can receive spectra over a WebSocket by setting its `spectrum_url` property. Register a `SpectrumWebSocketBroadcaster` instance's WebSocket handler with NiceGUI's app at the matching path, then call `broadcast` with each linear power spectrum:
+
+```python
+from maia_waterfall_nicegui import SpectrumWebSocketBroadcaster, Waterfall
+from nicegui import app, ui
+
+spectra = SpectrumWebSocketBroadcaster()
+app.websocket("/spectra")(spectra.handle_websocket)
+
+
+@ui.page("/")
+def page():
+    request_url = ui.context.client.request.url
+    spectrum_url = request_url.replace(
+        scheme="wss" if request_url.scheme == "https" else "ws",
+        path="/spectra",
+        query="",
+        fragment="",
+    )
+    waterfall = Waterfall(spectrum_url=str(spectrum_url))
+    # Set other Waterfall properties as needed.
+
+async def publish_spectrum(linear_spectrum):
+    await spectra.broadcast(linear_spectrum)
+```
+
+The broadcaster tracks connected clients and sends each spectrum as contiguous little-endian float32 binary data, as expected by the Waterfall client.
+
 ## Development
 
 We recommend using [pixi](https://pixi.prefix.dev) for development.
@@ -57,6 +152,4 @@ at your option.
 
 ## Contribution
 
-Unless you explicitly state otherwise, any contribution intentionally submitted
-for inclusion in the work by you, as defined in the Apache-2.0 license, shall be
-dual licensed as above, without any additional terms or conditions.
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in the work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
