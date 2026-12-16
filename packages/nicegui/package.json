@@ -12,7 +12,6 @@
     "clean": "rimraf ./dist/*"
   },
   "dependencies": {
-    "@vueuse/components": "^15.0.0",
     "quasar": "^2.36.0"
   }
 }

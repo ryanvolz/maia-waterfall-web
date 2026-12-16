@@ -119,12 +119,12 @@ To run the example NiceGUI Waterfall app in development mode:
 pixi run nicegui-dev
 ```
 
-This will auto-reload when any changes are made to the Python source or Vue components. If changes are also made in the `packages/js` package to the Rust WebAssembly library, those will not be detected automatically while a `nicegui-dev` task is running. You will need to trigger a library rebuild by running:
+This will auto-reload when any changes are made to the Python source or Vue components. The Vue component sources live in `packages/vue/src` and are compiled as part of the NiceGUI frontend build. If changes are also made in the `packages/js` package to the Rust WebAssembly library, those will not be detected automatically while a `nicegui-dev` task is running. You will need to trigger a library rebuild by running:
 ```sh
 pixi run build-nicegui-js
 ```
 
-If you update the `package.json` file to add/remove dependencies for the Vue components, update the lock file with:
+If you update the NiceGUI `package.json` file to add/remove frontend dependencies, update its lock file with:
 ```sh
 pixi run lock-update-nicegui
 ```

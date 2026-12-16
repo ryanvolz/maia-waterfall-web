@@ -1,0 +1,51 @@
+schema_version: 1
+
+context:
+  version: "0.1.0"
+
+package:
+  name: maia-waterfall-vue
+  version: ${{ version }}
+
+source:
+  path: .
+  use_gitignore: true
+
+build:
+  number: 0
+  string: ${{ "win" if win else "unix" }}_${{ build_number }}
+  noarch: generic
+  script:
+    content: |
+      npm install
+      npm link maia-waterfall
+      npm run build
+      npm pack --pack-destination .
+      npm install --global --no-audit --no-fund --legacy-peer-deps "./maia-waterfall-vue-${{ version }}.tgz"
+
+requirements:
+  build:
+    - nodejs
+  host:
+    - maia-waterfall-js[url="source://?path=..%2Fjs"]
+  run:
+    - maia-waterfall-js
+    - if: unix
+      then: __unix
+    - if: win
+      then: __win
+
+tests:
+  - package_contents:
+      strict: true
+      files:
+        - "**/node_modules/maia-waterfall-vue/package.json"
+        - "**/node_modules/maia-waterfall-vue/src/**"
+        - "**/node_modules/maia-waterfall-vue/dist/**"
+        - "**/node_modules/maia-waterfall-vue/README.md"
+
+about:
+  license: MIT OR Apache-2.0
+  license_file:
+    - LICENSE-APACHE
+    - LICENSE-MIT

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { quasar, transformAssetUrls } from "@quasar/vite-plugin";
@@ -9,15 +10,24 @@ export default defineConfig({
       template: { transformAssetUrls },
     }),
     quasar({}),
-    cssInjectedByJsPlugin(),
+    cssInjectedByJsPlugin({
+      jsAssetsFilterFunction: (chunk) =>
+        chunk.fileName === "waterfall.js" ||
+        chunk.fileName === "waterfall_with_toolbar.js",
+    }),
   ],
   build: {
     cssCodeSplit: true,
+    emptyOutDir: true,
     outDir: "./maia_waterfall_nicegui/components",
     lib: {
       entry: {
-        waterfall: "./src/Waterfall.vue",
-        waterfall_with_toolbar: "./src/WaterfallWithToolbar.vue",
+        waterfall: existsSync("./src/Waterfall.vue")
+          ? "./src/Waterfall.vue"
+          : "../vue/src/Waterfall.vue",
+        waterfall_with_toolbar: existsSync("./src/WaterfallWithToolbar.vue")
+          ? "./src/WaterfallWithToolbar.vue"
+          : "../vue/src/WaterfallWithToolbar.vue",
       },
       formats: ["es"],
       fileName: (format, entryName) => `${entryName}.js`,

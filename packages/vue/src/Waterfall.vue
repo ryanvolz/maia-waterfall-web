@@ -1,7 +1,6 @@
 <script setup>
 import { useQuasar } from "quasar";
 import { onMounted, onUnmounted, ref, useId, watch, watchEffect } from "vue";
-import { vResizeObserver } from "@vueuse/components";
 import { make_waterfall } from "maia-waterfall";
 
 const $q = useQuasar();
@@ -29,6 +28,7 @@ const props = defineProps({
     spectrumUrl: [String, null],
     subchannelIdx: Number,
     waterfallVisible: Boolean,
+    persistSettings: { type: Boolean, default: true },
 });
 
 // We emit these in response to native events captured from the waterfall canvas
@@ -53,21 +53,24 @@ const emit = defineEmits([
 ]);
 
 // Store waterfall settings in browser session storage, with initial values from props if not found in storage
-const autoscaleHistoryCapacity = $q.sessionStorage.useStorage("autoscaleHistoryCapacity", { default: () => props.autoscaleHistoryCapacity ?? 10 });
-const averagingCount = $q.sessionStorage.useStorage("averagingCount", { default: () => props.averagingCount ?? 1 });
-const centerFreqHz = $q.sessionStorage.useStorage("centerFreqHz", { default: () => props.centerFreqHz ?? 0 });
-const colormap = $q.sessionStorage.useStorage("colormap", { default: () => props.colormap ?? "turbo" });
-const maxDb = $q.sessionStorage.useStorage("maxDb", { default: () => props.maxDb ?? 3 });
-const minDb = $q.sessionStorage.useStorage("minDb", { default: () => props.minDb ?? -40 });
-const paused = $q.sessionStorage.useStorage("paused", { default: () => props.paused ?? false });
-const numFreqSamples = $q.sessionStorage.useStorage("numFreqSamples", { default: () => props.numFreqSamples });
-const numTimeSamples = $q.sessionStorage.useStorage("numTimeSamples", { default: () => props.numTimeSamples });
-const sampleRateHz = $q.sessionStorage.useStorage("sampleRateHz", { default: () => props.sampleRateHz ?? 10e6 });
-const spectrumRateHz = $q.sessionStorage.useStorage("spectrumRateHz", { default: () => props.spectrumRateHz ?? null });
-const spectrumVisible = $q.sessionStorage.useStorage("spectrumVisible", { default: () => props.spectrumVisible });
-const spectrumUrl = $q.sessionStorage.useStorage("spectrumUrl", { default: () => props.spectrumUrl });
-const subchannelIdx = $q.sessionStorage.useStorage("subchannelIdx", { default: () => props.subchannelIdx });
-const waterfallVisible = $q.sessionStorage.useStorage("waterfallVisible", { default: () => props.waterfallVisible ?? true });
+const useSetting = (key, defaultValue) => props.persistSettings
+    ? $q.sessionStorage.useStorage(key, { default: defaultValue })
+    : ref(defaultValue());
+const autoscaleHistoryCapacity = useSetting("autoscaleHistoryCapacity", () => props.autoscaleHistoryCapacity ?? 10);
+const averagingCount = useSetting("averagingCount", () => props.averagingCount ?? 1);
+const centerFreqHz = useSetting("centerFreqHz", () => props.centerFreqHz ?? 0);
+const colormap = useSetting("colormap", () => props.colormap ?? "turbo");
+const maxDb = useSetting("maxDb", () => props.maxDb ?? 3);
+const minDb = useSetting("minDb", () => props.minDb ?? -40);
+const paused = useSetting("paused", () => props.paused ?? false);
+const numFreqSamples = useSetting("numFreqSamples", () => props.numFreqSamples);
+const numTimeSamples = useSetting("numTimeSamples", () => props.numTimeSamples);
+const sampleRateHz = useSetting("sampleRateHz", () => props.sampleRateHz ?? 10e6);
+const spectrumRateHz = useSetting("spectrumRateHz", () => props.spectrumRateHz ?? null);
+const spectrumVisible = useSetting("spectrumVisible", () => props.spectrumVisible);
+const spectrumUrl = useSetting("spectrumUrl", () => props.spectrumUrl);
+const subchannelIdx = useSetting("subchannelIdx", () => props.subchannelIdx);
+const waterfallVisible = useSetting("waterfallVisible", () => props.waterfallVisible ?? true);
 
 // Update the stored settings when props change
 watch(() => props.autoscaleHistoryCapacity, (newVal) => autoscaleHistoryCapacity.value = newVal);
@@ -181,9 +184,14 @@ onUnmounted(() => {
 });
 
 function put_spectrum(args) {
-    const bytes = Uint8Array.fromBase64(args.data);
-    const spec = new Float32Array(bytes.buffer);
-    waterfall.value.put_waterfall_spectrum?.(spec);
+    let spec;
+    if (args instanceof Float32Array) {
+        spec = args;
+    } else {
+        const bytes = Uint8Array.fromBase64(args.data);
+        spec = new Float32Array(bytes.buffer);
+    }
+    waterfall.value?.put_waterfall_spectrum?.(spec);
 }
 
 function autoscale_colormap() {
@@ -191,7 +199,7 @@ function autoscale_colormap() {
 }
 
 function handle_canvas_resize() {
-    waterfall.value.resize_canvas?.();
+    waterfall.value?.resize_canvas?.();
 }
 
 // Called by the waterfall when the spectrum listener connects or disconnects
@@ -225,15 +233,13 @@ defineExpose({ put_spectrum, spectrumConnected, waterfall, autoscale_colormap })
 
 <template>
     <div class="column no-wrap">
-        <canvas class="fit col waterfall-canvas" :id="waterfallCanvasId" v-resize-observer:1000="handle_canvas_resize"
+        <canvas class="fit col waterfall-canvas" :id="waterfallCanvasId" v-resize="handle_canvas_resize"
             @AutoscaleHistoryCapacity="$emit('update:autoscale-history-capacity', $event.detail)"
             @AveragingCount="$emit('update:averaging-count', $event.detail)"
             @CenterFreqHz="$emit('update:center-freq-hz', $event.detail)"
             @Colormap="$emit('update:colormap', $event.detail)" @MaxDb="$emit('update:max-db', $event.detail)"
-            @MinDb="$emit('update:min-db', $event.detail)"
-            @Paused="$emit('update:paused', $event.detail)"
-            @Notification="handle_notification"
-            @NumSubchannels="$emit('update:num-subchannels', $event.detail)"
+            @MinDb="$emit('update:min-db', $event.detail)" @Paused="$emit('update:paused', $event.detail)"
+            @Notification="handle_notification" @NumSubchannels="$emit('update:num-subchannels', $event.detail)"
             @SampleRateHz="$emit('update:sample-rate-hz', $event.detail)" @SpectrumConnected="handle_connected"
             @SpectrumVisible="$emit('update:spectrum-visible', $event.detail)"
             @SpectrumUrl="$emit('update:spectrum-url', $event.detail ?? '')"

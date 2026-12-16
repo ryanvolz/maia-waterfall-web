@@ -1,7 +1,7 @@
 [workspace]
 authors = ["Ryan Volz <rvolz@mit.edu>"]
 channels = ["https://prefix.dev/conda-forge"]
-name = "maia-waterfall"
+name = "maia-waterfall-web"
 platforms = ["linux-64", "linux-aarch64", "osx-arm64", "osx-64", "win-64"]
 preview = ["pixi-build"]
 
@@ -14,6 +14,8 @@ mqtt-example = { features = ["mqtt-example"], solve-group = "default", no-defaul
 nicegui = { features = ["nicegui"], solve-group = "default", no-default-feature = true }
 nicegui-dev = { features = ["nicegui-dev"], solve-group = "default", no-default-feature = true }
 nice-vibes = { features = ["nice-vibes"], solve-group = "nice-vibes", no-default-feature = true }
+vue = { features = ["vue"], solve-group = "default", no-default-feature = true }
+vue-dev = { features = ["vue-dev"], solve-group = "default", no-default-feature = true }
 widget = { features = ["widget"], solve-group = "default", no-default-feature = true }
 widget-dev = { features = ["widget-dev"], solve-group = "default", no-default-feature = true }
 
@@ -27,9 +29,14 @@ cwd = "packages/js"
 description = "Clean development build files for js component"
 
 [feature.clean.tasks.clean-nicegui]
-cmd = "rm -rf node_modules maia_waterfall_nicegui/__pycache__ maia_waterfall_nicegui/components/waterfall.js"
+cmd = "rm -rf node_modules maia_waterfall_nicegui/__pycache__ maia_waterfall_nicegui/components/*.js maia_waterfall_nicegui/components/*.css"
 cwd = "packages/nicegui"
 description = "Clean development build files for nicegui component"
+
+[feature.clean.tasks.clean-vue]
+cmd = "rm -rf node_modules dist"
+cwd = "packages/vue"
+description = "Clean development build files for Vue components"
 
 [feature.clean.tasks.clean-widget]
 cmd = "rm -rf node_modules maia_waterfall_widget/static/widget.*"
@@ -37,7 +44,7 @@ cwd = "packages/widget"
 description = "Clean development build files for widget component"
 
 [feature.clean.tasks.clean]
-depends-on = ["clean-build", "clean-js", "clean-nicegui", "clean-widget"]
+depends-on = ["clean-build", "clean-js", "clean-vue", "clean-nicegui", "clean-widget"]
 
 [feature.js.dependencies]
 maia-waterfall-js = { path = "packages/js" }
@@ -124,6 +131,30 @@ pillow = "*"
 [feature.nice-vibes.tasks.nice-vibes-mcp]
 cmd = "python -m nice_vibes.mcp"
 description = "Run nice-vibes MCP server"
+
+[feature.vue.dependencies]
+maia-waterfall-vue = { path = "packages/vue" }
+
+[feature.vue-dev.dependencies]
+maia-waterfall-js = { path = "packages/js" }
+
+[feature.vue-dev.dev]
+maia-waterfall-vue = { path = "packages/vue" }
+
+[feature.vue-dev.tasks.lock-update-vue]
+cmd = "npm update --package-lock-only"
+cwd = "packages/vue"
+description = "Update Vue component package-lock.json"
+
+[feature.vue-dev.tasks.build-vue-js]
+cmd = "npm install && npm link maia-waterfall && npm run build"
+cwd = "packages/vue"
+description = "Build the maia-waterfall-vue library"
+
+[feature.vue-dev.tasks.vue-dev]
+cmd = "npm install && npm link maia-waterfall && npm run dev"
+cwd = "packages/vue"
+description = "Run the Vue component playground in Vite's dev server"
 
 [feature.widget.dependencies]
 jupyterlab = "*"

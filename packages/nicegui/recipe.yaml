@@ -9,8 +9,10 @@ package:
   version: ${{ version }}
 
 source:
-  path: .
-  use_gitignore: true
+  - path: .
+    use_gitignore: true
+  - path: ../vue/src
+    target_directory: src
 
 build:
   number: 0

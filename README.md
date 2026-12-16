@@ -5,7 +5,8 @@ maia-waterfall-web is a collection of packages for displaying a spectral waterfa
 ## Packages
 
 - [maia-waterfall-js](packages/js): WebAssembly library and its Javascript wrapper
-- [maia-waterfall-nicegui](packages/nicegui): Waterfall elements (Vue components) for use in NiceGUI apps
+- [maia-waterfall-nicegui](packages/nicegui): Waterfall elements for use in NiceGUI apps
+- [maia-waterfall-vue](packages/vue): Vue components for use in Vue apps (and reused in the nicegui and widget packages)
 - [maia-waterfall-widget](packages/widget): Python [anywidget](https://anywidget.dev/) for use in Jupyter and Marimo notebooks
 
 ## Development
@@ -28,6 +29,7 @@ To update dependencies and lockfiles:
 ```sh
 pixi update
 pixi run cargo-update
+pixi run lock-update-vue
 pixi run lock-update-nicegui
 pixi run lock-update-widget
 ```
