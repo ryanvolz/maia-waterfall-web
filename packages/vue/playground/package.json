@@ -1,0 +1,22 @@
+{
+  "name": "maia-waterfall-vue-playground",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo": "NODE_ENV=production vite --mode production",
+    "clean": "rimraf ./dist"
+  },
+  "dependencies": {
+    "@quasar/extras": "^2.1.0",
+    "maia-waterfall-vue": "file:../../../.pixi/envs/vue/lib/node_modules/maia-waterfall-vue",
+    "quasar": "^2.36.0",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@quasar/vite-plugin": "^2.0.2",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "npm-check-updates": "^23.1.1",
+    "rimraf": "^6.1.5",
+    "vite": "^8.4.4"
+  }
+}

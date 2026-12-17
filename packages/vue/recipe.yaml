@@ -30,6 +30,7 @@ requirements:
     - maia-waterfall-js[url="source://?path=..%2Fjs"]
   run:
     - maia-waterfall-js
+    - nodejs
     - if: unix
       then: __unix
     - if: win

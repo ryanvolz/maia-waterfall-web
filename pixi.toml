@@ -34,7 +34,7 @@ cwd = "packages/nicegui"
 description = "Clean development build files for nicegui component"
 
 [feature.clean.tasks.clean-vue]
-cmd = "rm -rf node_modules dist"
+cmd = "rm -rf node_modules dist playground/node_modules"
 cwd = "packages/vue"
 description = "Clean development build files for Vue components"
 
@@ -135,15 +135,30 @@ description = "Run nice-vibes MCP server"
 [feature.vue.dependencies]
 maia-waterfall-vue = { path = "packages/vue" }
 
+[feature.vue.tasks.vue-app]
+cmd = "npm install && npm run demo"
+cwd = "packages/vue/playground"
+description = "Run Vue playground app from built package"
+
 [feature.vue-dev.dependencies]
 maia-waterfall-js = { path = "packages/js" }
 
 [feature.vue-dev.dev]
 maia-waterfall-vue = { path = "packages/vue" }
 
-[feature.vue-dev.tasks.lock-update-vue]
+[feature.vue-dev.tasks.lock-update-vue-pkg]
 cmd = "npm update --package-lock-only"
+# cmd = "npx npm-check-updates --peer --interactive --target semver --install always"
 cwd = "packages/vue"
+description = "Update Vue component package package-lock.json"
+
+[feature.vue-dev.tasks.lock-update-vue-playground]
+cmd = "npm update --package-lock-only"
+cwd = "packages/vue/playground"
+description = "Update Vue component playground package-lock.json"
+
+[feature.vue-dev.tasks.lock-update-vue]
+depends-on = ["lock-update-vue-pkg", "lock-update-vue-playground"]
 description = "Update Vue component package-lock.json"
 
 [feature.vue-dev.tasks.build-vue-js]
