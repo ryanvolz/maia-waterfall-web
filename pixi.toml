@@ -106,7 +106,7 @@ cwd = "packages/nicegui"
 description = "Update nicegui package-lock.json"
 
 [feature.nicegui-dev.tasks.build-nicegui-js]
-cmd = "npm install --no-audit --no-fund --ignore-scripts && npm run build -- --mode local-source"
+cmd = "npm run build -- --mode local-source"
 cwd = "packages/nicegui"
 depends-on = ["_npm-install-nicegui"]
 description = "Bundle maia-waterfall-nicegui javascript component"
@@ -117,7 +117,7 @@ depends-on = ["build-nicegui-js"]
 description = "Build maia-waterfall-nicegui wheel and sdist"
 
 [feature.nicegui-dev.tasks.nicegui-dev]
-cmd = "npm install --no-audit --no-fund --ignore-scripts && npm run watch -- --mode local-source & python maia_waterfall_nicegui/app.py"
+cmd = "npm run watch -- --mode local-source & python maia_waterfall_nicegui/app.py"
 cwd = "packages/nicegui"
 depends-on = ["_npm-install-nicegui"]
 description = "Run NiceGUI app in live development mode"
