@@ -6,7 +6,7 @@ platforms = ["linux-64", "linux-aarch64", "osx-arm64", "osx-64", "win-64"]
 preview = ["pixi-build"]
 
 [environments]
-default = { features = ["js", "widget"], solve-group = "default" }
+default = { solve-group = "default" }
 clean = { features = ["clean"], no-default-feature = true }
 js = { features = ["js"], solve-group = "default", no-default-feature = true }
 js-dev = { features = ["js-dev"], solve-group = "default", no-default-feature = true }
@@ -14,6 +14,7 @@ mqtt-example = { features = ["mqtt-example"], solve-group = "default", no-defaul
 nicegui = { features = ["nicegui"], solve-group = "default", no-default-feature = true }
 nicegui-dev = { features = ["nicegui-dev"], solve-group = "default", no-default-feature = true }
 nice-vibes = { features = ["nice-vibes"], solve-group = "nice-vibes", no-default-feature = true }
+nodejs = { features = ["nodejs"], solve-group = "default", no-default-feature = true }
 vue = { features = ["vue"], solve-group = "default", no-default-feature = true }
 vue-dev = { features = ["vue-dev"], solve-group = "default", no-default-feature = true }
 widget = { features = ["widget"], solve-group = "default", no-default-feature = true }
@@ -33,6 +34,10 @@ cmd = "rm -rf node_modules maia_waterfall_nicegui/__pycache__ maia_waterfall_nic
 cwd = "packages/nicegui"
 description = "Clean development build files for nicegui component"
 
+[feature.clean.tasks.clean-nodejs]
+cmd = "rm -rf node_modules"
+description = "Remove node_modules from the repository root"
+
 [feature.clean.tasks.clean-vue]
 cmd = "rm -rf node_modules dist playground/node_modules"
 cwd = "packages/vue"
@@ -44,7 +49,7 @@ cwd = "packages/widget"
 description = "Clean development build files for widget component"
 
 [feature.clean.tasks.clean]
-depends-on = ["clean-build", "clean-js", "clean-vue", "clean-nicegui", "clean-widget"]
+depends-on = ["clean-build", "clean-js", "clean-nicegui", "clean-nodejs", "clean-vue", "clean-widget"]
 
 [feature.js.dependencies]
 maia-waterfall-js = { path = "packages/js" }
@@ -61,9 +66,9 @@ maia-waterfall-js = { path = "packages/js" }
 cmd = "cargo update --manifest-path packages/js/Cargo.toml"
 description = "Update rust dependencies"
 
-[feature.js-dev.tasks.npm-publish]
-cmd = "npm publish ./.pixi/envs/default/lib/node_modules/maia-waterfall"
-depends-on = [{ task = "js-build", environment = "default" }]
+[feature.js-dev.tasks.npm-publish-js]
+cmd = "npm publish ./.pixi/envs/js/lib/node_modules/maia-waterfall"
+depends-on = [{ task = "js-build", environment = "js" }]
 description = "Publish maia-waterfall Javascript package to npm"
 
 [feature.mqtt-example.dependencies]
@@ -136,6 +141,13 @@ pillow = "*"
 cmd = "python -m nice_vibes.mcp"
 description = "Run nice-vibes MCP server"
 
+[feature.nodejs.dependencies]
+nodejs = "*"
+
+[feature.nodejs.tasks.npm-check-updates]
+cmd = "npx npm-check-updates --peer --interactive --target semver --install always --deep"
+description = "Check all package.json for version updates"
+
 [feature.vue.dependencies]
 maia-waterfall-vue = { path = "packages/vue" }
 nodejs = "*"
@@ -154,19 +166,18 @@ cwd = "packages/vue"
 depends-on = [{ task = "js-build", environment = "js" }]
 description = "Run npm install to populate local node_modules for development"
 
-[feature.vue-dev.tasks.lock-update-vue-pkg]
+[feature.vue-dev.tasks._lock-update-vue-pkg]
 cmd = "npm update --package-lock-only"
-# cmd = "npx npm-check-updates --peer --interactive --target semver --install always"
 cwd = "packages/vue"
 description = "Update Vue component package package-lock.json"
 
-[feature.vue-dev.tasks.lock-update-vue-playground]
+[feature.vue-dev.tasks._lock-update-vue-playground]
 cmd = "npm update --package-lock-only"
 cwd = "packages/vue/playground"
 description = "Update Vue component playground package-lock.json"
 
 [feature.vue-dev.tasks.lock-update-vue]
-depends-on = ["lock-update-vue-pkg", "lock-update-vue-playground"]
+depends-on = ["_lock-update-vue-pkg", "_lock-update-vue-playground"]
 description = "Update Vue component package-lock.json"
 
 [feature.vue-dev.tasks.build-vue-js]
