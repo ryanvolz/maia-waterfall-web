@@ -16,12 +16,21 @@ build:
   string: ${{ "win" if win else "unix" }}_${{ build_number }}
   noarch: generic
   script:
+    # maia-waterfall is a devDependency linked from the vue-dev environment by default,
+    # which means it doesn't exist in this context and we need to link it manually
+    # to the local node_modules from the maia-waterfall-js installed into host
+    # environment (which is the npm "global" prefix)
     content: |
-      npm install
-      npm link maia-waterfall
+      npm ci --no-audit --no-fund --ignore-scripts
+      npm link --no-audit --no-fund --ignore-scripts maia-waterfall
       npm run build
       npm pack --pack-destination .
-      npm install --global --no-audit --no-fund --legacy-peer-deps "./maia-waterfall-vue-${{ version }}.tgz"
+      npm install --global --no-audit --no-fund "./maia-waterfall-vue-${{ version }}.tgz"
+  files:
+    include:
+      - "**/node_modules/maia-waterfall-vue"
+    exclude:
+      - "**/node_modules/maia-waterfall-vue/node_modules"
 
 requirements:
   build:
@@ -29,12 +38,12 @@ requirements:
   host:
     - maia-waterfall-js[url="source://?path=..%2Fjs"]
   run:
-    - maia-waterfall-js
-    - nodejs
     - if: unix
       then: __unix
     - if: win
       then: __win
+  run_constraints:
+    - ${{ pin_compatible("maia-waterfall-js") }}
 
 tests:
   - package_contents:

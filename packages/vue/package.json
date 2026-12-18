@@ -38,7 +38,7 @@
   "devDependencies": {
     "@quasar/vite-plugin": "^2.0.2",
     "@vitejs/plugin-vue": "^6.1.1",
-    "maia-waterfall": "file:../../.pixi/envs/vue-dev/lib/node_modules/maia-waterfall",
+    "maia-waterfall": "file:../../.pixi/envs/js/lib/node_modules/maia-waterfall",
     "npm-check-updates": "^23.1.1",
     "rimraf": "^6.1.5",
     "sass-embedded": "^1.93.2",

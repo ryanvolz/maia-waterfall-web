@@ -27,11 +27,11 @@ build:
     content: |
       wasm-pack build --target bundler --out-dir pkg-bundle
       wasm-pack pack --pkg-dir pkg-bundle
-      npm install -g "./pkg-bundle/maia-waterfall-${{ version }}.tgz"
+      npm install --global --no-audit --no-fund "./pkg-bundle/maia-waterfall-${{ version }}.tgz"
       wasm-pack build --target web --out-dir pkg-web --out-name maia_waterfall_web
       jaq --in-place '.name = "maia-waterfall-web"' pkg-web/package.json
       wasm-pack pack --pkg-dir pkg-web
-      npm install -g "./pkg-web/maia-waterfall-web-${{ version }}.tgz"
+      npm install --global --no-audit --no-fund "./pkg-web/maia-waterfall-web-${{ version }}.tgz"
 
 requirements:
   build:

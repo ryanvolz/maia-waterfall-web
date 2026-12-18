@@ -43,9 +43,15 @@ pixi run vue-dev
 
 Vite serves the playground locally and hot-reloads changes to the app and component sources. The app uses the same Quasar setup expected of a Vue host: install Quasar on the Vue app, register the Dialog, LocalStorage, Notify, and SessionStorage plugins, and import Quasar's CSS and the Material Icons styles.
 
+### Environments
+
+There are two environments related to the vue package. The `vue` environment contains the `maia-waterfall-vue` node module built from the conda recipe and globally installed in the environment prefix. It is useful for testing the package in its distributed form. The `vue-dev` environment is intended for development.
+
+This package uses the `maia-waterfall` node module from the `js` package within this repository. For the conda recipe, the `maia-waterfall` module is supplied by depending on the `maia-waterfall-js` conda package and linking that global module into the local `node_modules` directory within the build work directory. For the `vue-dev` environment, the `maia-waterfall` module is provided in the local `node_modules` directory through a link to the `js` pixi environment as specified in the `package.json`. This allows Vite to monitor for changes in `maia-waterfall` and update accordingly.
+
 ### Workflow tasks
 
-The `vue-dev` environment is intended for development. To build the library artifact:
+To build the library artifact:
 
 ```sh
 pixi run build-vue-js

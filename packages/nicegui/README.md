@@ -114,6 +114,14 @@ It will automatically manage virtual environments and dependencies for you.
 
 There are two environments related to the NiceGUI package. The `nicegui` environment contains the built (Conda) package and its dependencies, while the `nicegui-dev` environment contains the development dependencies and an editable installation of the `maia_waterfall_nicegui` package. The latter should be used for development, while the former can be used for testing a clean installation.
 
+### Environments
+
+There are two environments related to the nicegui package. The `nicegui` environment contains the `maia_waterfall_nicegui` Python package built from the conda recipe. It is useful for testing the package in its distributed form. The `nicegui-dev` environment is intended for development. It contains the development dependencies and an editable installation of the `maia_waterfall_nicegui` package.
+
+This package uses the `maia-waterfall` node module from the `js` package and the `maia-waterfall-vue` node module from the `vue` package within this repository. For `maia-waterfall-vue`, the source (`src/`) files are used so this package can bundle everything on its own (which is why it needs `maia-waterfall` as well). For the conda recipe, these modules are supplied by depending on the `maia-waterfall-js` and `maia-waterfall-vue` conda packages and linking those global modules into the local `node_modules` directory within the build work directory. For the `nicegui-dev` environment, the `maia-waterfall` module is provided in the local `node_modules` directory through a link to the `js` pixi environment as specified in the `package.json`. The `maia-waterfall-vue` module, however, is supplied through an alias in the Vite config that points directly to the source files in the vue package directory. This allows Vite to monitor for changes in `maia-waterfall` and the `maia-waterfall-vue` source files and update accordingly.
+
+### Workflow tasks
+
 To run the example NiceGUI Waterfall app in development mode:
 ```sh
 pixi run nicegui-dev

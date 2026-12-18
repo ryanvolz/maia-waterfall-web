@@ -84,13 +84,16 @@ cmd = "python -m maia_waterfall_nicegui"
 description = "Run NiceGUI app demonstrating maia_waterfall_nicegui"
 
 [feature.nicegui-dev.dependencies]
-maia-waterfall-js = { path = "packages/js" }
+nodejs = "*"
 
 [feature.nicegui-dev.pypi-dependencies]
 maia-waterfall-nicegui = { path = "packages/nicegui", editable = true}
 
-[feature.nicegui-dev.dev]
-maia-waterfall-nicegui = { path = "packages/nicegui" }
+[feature.nicegui-dev.tasks._npm-install-nicegui]
+cmd = "npm install --no-audit --no-fund --ignore-scripts"
+cwd = "packages/nicegui"
+depends-on = [{ task = "js-build", environment = "js" }]
+description = "Run npm install to populate local node_modules for development"
 
 [feature.nicegui-dev.tasks.lock-update-nicegui]
 cmd = "npm update --package-lock-only"
@@ -98,8 +101,9 @@ cwd = "packages/nicegui"
 description = "Update nicegui package-lock.json"
 
 [feature.nicegui-dev.tasks.build-nicegui-js]
-cmd = "npm install && npm link maia-waterfall && npm run build"
+cmd = "npm install --no-audit --no-fund --ignore-scripts && npm run build -- --mode local-source"
 cwd = "packages/nicegui"
+depends-on = ["_npm-install-nicegui"]
 description = "Bundle maia-waterfall-nicegui javascript component"
 
 [feature.nicegui-dev.tasks.build-nicegui-wheel]
@@ -108,9 +112,9 @@ depends-on = ["build-nicegui-js"]
 description = "Build maia-waterfall-nicegui wheel and sdist"
 
 [feature.nicegui-dev.tasks.nicegui-dev]
-cmd = "npm run watch & python maia_waterfall_nicegui/app.py"
+cmd = "npm install --no-audit --no-fund --ignore-scripts && npm run watch -- --mode local-source & python maia_waterfall_nicegui/app.py"
 cwd = "packages/nicegui"
-depends-on = ["build-nicegui-js"]
+depends-on = ["_npm-install-nicegui"]
 description = "Run NiceGUI app in live development mode"
 
 [feature.nice-vibes]
@@ -134,17 +138,21 @@ description = "Run nice-vibes MCP server"
 
 [feature.vue.dependencies]
 maia-waterfall-vue = { path = "packages/vue" }
+nodejs = "*"
 
 [feature.vue.tasks.vue-app]
-cmd = "npm install && npm run demo"
+cmd = "npm install --no-audit --no-fund --ignore-scripts && npm run demo"
 cwd = "packages/vue/playground"
 description = "Run Vue playground app from built package"
 
 [feature.vue-dev.dependencies]
-maia-waterfall-js = { path = "packages/js" }
+nodejs = "*"
 
-[feature.vue-dev.dev]
-maia-waterfall-vue = { path = "packages/vue" }
+[feature.vue-dev.tasks._npm-install-vue]
+cmd = "npm install --no-audit --no-fund --ignore-scripts"
+cwd = "packages/vue"
+depends-on = [{ task = "js-build", environment = "js" }]
+description = "Run npm install to populate local node_modules for development"
 
 [feature.vue-dev.tasks.lock-update-vue-pkg]
 cmd = "npm update --package-lock-only"
@@ -162,13 +170,15 @@ depends-on = ["lock-update-vue-pkg", "lock-update-vue-playground"]
 description = "Update Vue component package-lock.json"
 
 [feature.vue-dev.tasks.build-vue-js]
-cmd = "npm install && npm link maia-waterfall && npm run build"
+cmd = "npm run build"
 cwd = "packages/vue"
+depends-on = ["_npm-install-vue"]
 description = "Build the maia-waterfall-vue library"
 
 [feature.vue-dev.tasks.vue-dev]
-cmd = "npm install && npm link maia-waterfall && npm run dev"
+cmd = "npm run dev"
 cwd = "packages/vue"
+depends-on = ["_npm-install-vue"]
 description = "Run the Vue component playground in Vite's dev server"
 
 [feature.widget.dependencies]

@@ -9,20 +9,20 @@ package:
   version: ${{ version }}
 
 source:
-  - path: .
-    use_gitignore: true
-  - path: ../vue/src
-    target_directory: src
+  path: .
+  use_gitignore: true
 
 build:
   number: 0
   noarch: python
   script:
-    # maia-waterfall-js installs into host environment which is the npm
-    # "global" prefix, so it needs to be linked into the local node_modules
+    # maia-waterfall and maia-waterfall-vue are devDependencies linked from their -dev
+    # environments by default, which means they doesn't exist in this context and we
+    # need to link them manually to the local node_modules from the source packages
+    # installed into host environment (which is the npm "global" prefix)
     content: |
-      npm install
-      npm link maia-waterfall
+      npm ci --no-audit --no-fund --ignore-scripts
+      npm link --no-audit --no-fund --ignore-scripts maia-waterfall maia-waterfall-vue
       npm run build
       uv pip install --python "$PYTHON" --reinstall -vv \
           --no-deps \
@@ -36,6 +36,7 @@ requirements:
   host:
     - hatchling
     - maia-waterfall-js[url="source://?path=..%2Fjs"]
+    - maia-waterfall-vue[url="source://?path=..%2Fvue"]
     - python
     - uv
   run:

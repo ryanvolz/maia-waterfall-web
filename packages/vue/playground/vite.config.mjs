@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
       exclude: ["maia-waterfall"],
     },
     resolve: {
-      dedupe: ["vue", "quasar"],
+      dedupe: ["maia-waterfall", "quasar", "vue"],
       alias: {
         ...(mode === "local-package"
           ? {
